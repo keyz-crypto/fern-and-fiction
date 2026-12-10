@@ -6,7 +6,6 @@ struct VillageView: View {
     @Binding var path: [Route]
     @AppStorage("villageMode") private var mode: Mode = .wander
     @AppStorage("lastCottage") private var lastCottage: String = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var scrollToEnd = false
 
     enum Mode: String, CaseIterable { case wander = "Wander", list = "List" }
@@ -22,8 +21,7 @@ struct VillageView: View {
         }
         .navigationTitle("Village")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(mode == .wander ? .hidden : .automatic, for: .navigationBar)
-        .toolbar {
+                .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $mode) {
                     ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
@@ -46,13 +44,13 @@ struct Valley {
         sky: Color(hex: 0x7FA6B5), sun: Theme.marigold, ridgeFar: Color(hex: 0x5E8798), ridgeMid: Theme.pine,
         meadow: Color(hex: 0xDCE4CF), contour: Color(hex: 0xC2CFB6), tree: Theme.pine, trail: Theme.rust,
         wall: Theme.oat, roof: Theme.rust, window: Theme.pine, door: Theme.charcoal, title: Theme.charcoal,
-        sunY: 150)
+        sunY: 300)
 
     static let dusk = Valley(
         sky: Color(hex: 0x26364A), sun: Theme.marigold, ridgeFar: Color(hex: 0x1D2B38), ridgeMid: Color(hex: 0x1F3128),
         meadow: Color(hex: 0x18211C), contour: Color(hex: 0x26332C), tree: Color(hex: 0x2F4A3A), trail: Theme.marigold,
-        wall: Color(hex: 0x3A4A42), roof: Theme.charcoal, window: Theme.marigold, door: Theme.charcoal, title: Theme.oat,
-        sunY: 292)
+        wall: Color(hex: 0x3A4A42), roof: Color(hex: 0x8A3F2C), window: Theme.marigold, door: Theme.charcoal, title: Theme.oat,
+        sunY: 352)
 }
 
 /// Where everything sits on the map, worked out from the screen width.
@@ -74,22 +72,34 @@ struct TrailLayout {
     /// Where the trail meets cottage i: its side facing the middle of the valley.
     func door(_ i: Int) -> CGPoint {
         let h = house(i)
-        return CGPoint(x: h.x + (isLeft(i) ? 40 : -40), y: h.y + 14)
+        return CGPoint(x: h.x + (isLeft(i) ? 40 : -40), y: h.y + 4)
     }
 
     var trailhead: CGPoint { CGPoint(x: width * 0.5, y: TrailLayout.meadowTop + 6) }
     var trailEnd: CGPoint { CGPoint(x: width * 0.5, y: height - 70) }
 
+    /// Horizontal reach of the trail's bends: it leaves each door toward the middle of the valley
+    /// and swings wide enough to clear the signposts hanging under the houses.
+    static let reach: CGFloat = 170
+
     var trail: Path {
         Path { p in
+            let r = TrailLayout.reach
             var prev = trailhead
             p.move(to: prev)
             for i in Genre.allCases.indices {
                 let d = door(i)
-                p.addCurve(to: d, control1: CGPoint(x: prev.x, y: prev.y + 70), control2: CGPoint(x: width * 0.5, y: d.y))
+                let towardMiddle: CGFloat = isLeft(i) ? 1 : -1
+                let leave = i == 0
+                    ? CGPoint(x: prev.x, y: prev.y + 70)
+                    : CGPoint(x: prev.x - towardMiddle * r, y: prev.y)
+                p.addCurve(to: d, control1: leave, control2: CGPoint(x: d.x + towardMiddle * r, y: d.y))
                 prev = d
             }
-            p.addCurve(to: trailEnd, control1: CGPoint(x: width * 0.5, y: prev.y), control2: CGPoint(x: trailEnd.x, y: trailEnd.y - 70))
+            let lastTowardMiddle: CGFloat = isLeft(Genre.allCases.count - 1) ? 1 : -1
+            p.addCurve(to: trailEnd,
+                       control1: CGPoint(x: prev.x + lastTowardMiddle * r, y: prev.y),
+                       control2: CGPoint(x: trailEnd.x, y: trailEnd.y - 70))
         }
     }
 }
