@@ -1,80 +1,101 @@
 import SwiftUI
 
+/// Places the Village tab can navigate to.
+enum Route: Hashable {
+    case cottage(Genre)
+    case book(Book)
+}
+
 struct RootView: View {
     let catalog: Catalog
+    @State private var villagePath: [Route] = []
+    @State private var tab = "village"
+    private let screen = UserDefaults.standard.string(forKey: "screen") ?? ""
 
     var body: some View {
-        TabView {
-            NavigationStack { VillageView(catalog: catalog) }
-                .tabItem { Label("Village", systemImage: "house.lodge") }
+        TabView(selection: $tab) {
+            NavigationStack(path: $villagePath) {
+                VillageView(catalog: catalog, path: $villagePath, scrollToEnd: screen == "village-end")
+                    .navigationDestination(for: Route.self) { route in
+                        switch route {
+                        case .cottage(let genre): CottageView(genre: genre, books: catalog.books(in: genre))
+                        case .book(let book): BookDetailView(book: book)
+                        }
+                    }
+            }
+            .tabItem { Label("Village", systemImage: "house.lodge") }
+            .tag("village")
+
             NavigationStack { BrowseView(catalog: catalog) }
                 .tabItem { Label("Browse", systemImage: "books.vertical") }
+                .tag("browse")
             NavigationStack { LibraryView() }
                 .tabItem { Label("Library", systemImage: "bookmark") }
+                .tag("library")
             NavigationStack { ProfileView(catalog: catalog) }
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
+                .tag("profile")
         }
-        .tint(Theme.fern)
+        .tint(Theme.accent)
+        .onAppear(perform: openLaunchScreen)
+    }
+
+    /// Screenshot hook: `-screen list|cottage|book|village-end|browse` opens that screen at launch.
+    private func openLaunchScreen() {
+        switch screen {
+        case "list": UserDefaults.standard.set("List", forKey: "villageMode")
+        case "cottage": villagePath = [.cottage(.fantasy)]
+        case "book":
+            if let book = catalog.books(in: .fantasy).first { villagePath = [.cottage(.fantasy), .book(book)] }
+        case "browse": tab = "browse"
+        case "village-end", "village": UserDefaults.standard.set("Wander", forKey: "villageMode")
+        default: break
+        }
     }
 }
 
-/// The list version of the village: one row per cottage. The SpriteKit village (Phase 2) sits on top of this,
-/// and this list stays as the VoiceOver and Reduce Motion alternative.
-struct VillageView: View {
-    let catalog: Catalog
+/// A genre's cottage: its trail sign, then each book as a stop along the trail.
+struct CottageView: View {
+    let genre: Genre
+    let books: [Book]
+    @AppStorage("lastCottage") private var lastCottage: String = ""
 
     var body: some View {
         List {
-            if catalog.isSample {
-                SampleBanner()
+            Section {
+                HStack(spacing: 14) {
+                    BlazeView(blaze: genre.blaze, size: 44)
+                    Text(genre.trailName)
+                        .font(.poster(34))
+                        .foregroundStyle(Theme.charcoal)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .padding(.vertical, 6)
+                .listRowBackground(Theme.oat)
             }
-            if let error = catalog.loadError {
-                Text(error).foregroundStyle(.red)
-            }
-            Section("Cottages") {
-                ForEach(Genre.allCases) { genre in
-                    NavigationLink {
-                        CottageView(genre: genre, books: catalog.books(in: genre))
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(genre.name).font(.headline)
-                                Text(countLabel(catalog.books(in: genre).count))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: genre.symbol).foregroundStyle(Theme.fern)
+            Section(books.count == 1 ? "1 stop" : "\(books.count) stops") {
+                if books.isEmpty {
+                    Text("No books on this trail yet.").foregroundStyle(Theme.inkSoft)
+                }
+                ForEach(Array(books.enumerated()), id: \.element) { i, book in
+                    NavigationLink(value: Route.book(book)) {
+                        HStack(spacing: 12) {
+                            Text("\(i + 1)")
+                                .font(.poster(24, relativeTo: .headline))
+                                .foregroundStyle(Theme.trail)
+                                .frame(minWidth: 24)
+                            BookRow(book: book)
                         }
                     }
+                    .listRowBackground(Theme.plate)
                 }
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.paper)
-        .navigationTitle("Fern & Fiction")
-    }
-
-    private func countLabel(_ n: Int) -> String {
-        n == 1 ? "1 book" : "\(n) books"
-    }
-}
-
-struct CottageView: View {
-    let genre: Genre
-    let books: [Book]
-
-    var body: some View {
-        List {
-            if books.isEmpty {
-                Text("No books in this cottage yet.").foregroundStyle(.secondary)
-            }
-            ForEach(books) { book in
-                NavigationLink { BookDetailView(book: book) } label: { BookRow(book: book) }
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.paper)
+        .background(Theme.ground)
         .navigationTitle(genre.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { lastCottage = genre.rawValue }
     }
 }
 
@@ -86,16 +107,20 @@ struct BrowseView: View {
         let results = catalog.search(query)
         List {
             ForEach(results) { book in
-                NavigationLink { BookDetailView(book: book) } label: { BookRow(book: book) }
+                NavigationLink { BookDetailView(book: book) } label: {
+                    HStack(spacing: 12) {
+                        BlazeView(blaze: book.genre.blaze, size: 24)
+                        BookRow(book: book)
+                    }
+                }
+                .listRowBackground(Theme.plate)
             }
         }
         .overlay {
-            if results.isEmpty {
-                ContentUnavailableView.search(text: query)
-            }
+            if results.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.paper)
+        .background(Theme.ground)
         .searchable(text: $query, prompt: "Title or author")
         .navigationTitle("Browse")
     }
@@ -106,9 +131,9 @@ struct BookRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(book.title).font(.headline)
+            Text(book.title).font(.headline).foregroundStyle(Theme.ink)
             Text("\(book.author) · \(String(book.year))")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Theme.inkSoft)
         }
         .padding(.vertical, 2)
     }
@@ -120,25 +145,32 @@ struct BookDetailView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(book.title).font(.title2.bold())
-                    Text(book.author).font(.headline).foregroundStyle(Theme.bark)
-                    Text("\(book.genre.name) · first published \(String(book.year))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        BlazeView(blaze: book.genre.blaze, size: 22)
+                        Text(book.genre.trailName).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.inkSoft)
+                    }
+                    Text(book.title).font(.title2.bold()).foregroundStyle(Theme.ink)
+                    Text("\(book.author) · first published \(String(book.year))")
+                        .font(.subheadline).foregroundStyle(Theme.inkSoft)
                 }
                 .padding(.vertical, 4)
+                .listRowBackground(Theme.plate)
             }
             Section("Before you read") {
                 LabeledContent("Spice", value: book.spiceLabel)
+                    .listRowBackground(Theme.plate)
                 LabeledContent("Content warnings", value: book.warningsLabel)
+                    .listRowBackground(Theme.plate)
             }
             Section("Read, borrow or buy") {
                 Text("Links arrive with the real catalog (Phase 6).")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkSoft)
+                    .listRowBackground(Theme.plate)
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.paper)
+        .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -150,7 +182,8 @@ struct LibraryView: View {
             systemImage: "bookmark",
             description: Text("Favorites, reading lists and reading status come with accounts (Phase 5). You'll still be able to browse as a guest.")
         )
-        .background(Theme.paper)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.ground)
         .navigationTitle("Library")
     }
 }
@@ -162,24 +195,25 @@ struct ProfileView: View {
         List {
             Section {
                 Text("Sign in with Apple, Google or email arrives in Phase 5.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkSoft)
+                    .listRowBackground(Theme.plate)
             }
             Section("About") {
-                LabeledContent("Books", value: "\(catalog.books.count)")
-                LabeledContent("Data", value: catalog.isSample ? "Sample" : "Live")
+                LabeledContent("Books", value: "\(catalog.books.count)").listRowBackground(Theme.plate)
+                LabeledContent("Data", value: catalog.isSample ? "Sample" : "Live").listRowBackground(Theme.plate)
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.paper)
+        .background(Theme.ground)
         .navigationTitle("Profile")
     }
 }
 
 struct SampleBanner: View {
     var body: some View {
-        Label("Sample shelf: a few real classics and favourites while the catalog is built. Spice and warnings aren't reviewed yet.", systemImage: "leaf")
+        Label("Sample shelf: a few well-known books while the catalog is built. Spice and warnings aren't reviewed yet.", systemImage: "leaf")
             .font(.footnote)
-            .foregroundStyle(Theme.bark)
-            .listRowBackground(Theme.card)
+            .foregroundStyle(Theme.charcoal)
+            .listRowBackground(Theme.oat)
     }
 }

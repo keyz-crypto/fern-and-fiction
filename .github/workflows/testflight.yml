@@ -43,11 +43,48 @@ jobs:
           print(next(d["udid"] for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")))
           ')
           echo "Testing on simulator $UDID"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcodebuild test \
             -project FernFiction.xcodeproj \
             -scheme FernFiction \
             -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO
+
+      # Screenshots of each screen in day (light) and dusk (dark), for design review.
+      # Download them from the run's Artifacts section, or: gh run download <run-id> -n screenshots
+      - name: Capture screenshots
+        run: |
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'FernFiction.app' -path '*iphonesimulator*' | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl boot "$SIM_UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl status_bar "$SIM_UDID" override --time 9:41 --batteryLevel 100 || true
+          xcrun simctl install "$SIM_UDID" "$APP"
+          mkdir -p screenshots
+          shoot() {
+            name=$1; shift
+            xcrun simctl terminate "$SIM_UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$SIM_UDID" "$BID" "$@"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "screenshots/$name.png"
+          }
+          for mode in light dark; do
+            xcrun simctl ui "$SIM_UDID" appearance "$mode"
+            shoot "village-$mode" -screen village
+            shoot "village-end-$mode" -screen village-end
+            shoot "list-$mode" -screen list
+            shoot "cottage-$mode" -screen cottage
+            shoot "book-$mode" -screen book
+            shoot "browse-$mode" -screen browse
+          done
+          ls -la screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
 
       - name: Check TestFlight settings
         id: ready

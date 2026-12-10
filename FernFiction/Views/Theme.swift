@@ -1,22 +1,150 @@
+import CoreText
 import SwiftUI
 import UIKit
 
-/// Design tokens. Placeholder palette until DESIGN.md sets the visual direction (Phase 1 gate).
+/// Trailhead Map design tokens: six flat silkscreen inks, plus the few overprint tints the valley needs.
+/// Light mode is the day valley, dark mode the dusk valley. See DESIGN.md.
 enum Theme {
-    /// Day and night versions of each colour, picked automatically by the system appearance.
-    static let fern = adaptive(light: (0x2E, 0x66, 0x48), dark: (0x8F, 0xC9, 0xA3))
-    static let bark = adaptive(light: (0x5C, 0x3A, 0x28), dark: (0xD9, 0xB8, 0x9C))
-    static let paper = adaptive(light: (0xF7, 0xF1, 0xE3), dark: (0x16, 0x1F, 0x1A))
-    static let card = adaptive(light: (0xFF, 0xFC, 0xF5), dark: (0x22, 0x2D, 0x27))
-    static let lantern = adaptive(light: (0xB8, 0x86, 0x1F), dark: (0xE8, 0xC4, 0x6E))
+    // MARK: Inks
 
-    static let corner: CGFloat = 14
-    static let spacing: CGFloat = 16
+    static let pine = Color(hex: 0x2F4A3A)
+    static let marigold = Color(hex: 0xE7A23B)
+    static let rust = Color(hex: 0xC6553A)
+    static let lake = Color(hex: 0x7FA6B5)
+    static let oat = Color(hex: 0xF2E6C9)
+    static let charcoal = Color(hex: 0x1B1F1D)
 
-    private static func adaptive(light: (Int, Int, Int), dark: (Int, Int, Int)) -> Color {
-        Color(UIColor { traits in
-            let c = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat(c.0) / 255, green: CGFloat(c.1) / 255, blue: CGFloat(c.2) / 255, alpha: 1)
-        })
+    // MARK: Roles (adapt to day and dusk)
+
+    /// Tint for controls: pine by day, marigold at dusk.
+    static let accent = adaptive(light: 0x2F4A3A, dark: 0xE7A23B)
+    /// Screen ground behind lists.
+    static let ground = adaptive(light: 0xE4ECE6, dark: 0x161B18)
+    /// Rows and plates on that ground.
+    static let plate = adaptive(light: 0xFBF8F0, dark: 0x222D27)
+    /// Body text on ground and plate.
+    static let ink = adaptive(light: 0x1B1F1D, dark: 0xF2E6C9)
+    /// Secondary text, tinted from the inks rather than grey.
+    static let inkSoft = adaptive(light: 0x4A5A50, dark: 0xB9C2B3)
+    /// Trail and "not yet reviewed" marks.
+    static let trail = adaptive(light: 0xC6553A, dark: 0xE7A23B)
+
+    static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: 1)
+    }
+}
+
+extension Color {
+    init(hex: UInt32) { self.init(UIColor(hex: hex)) }
+}
+
+// MARK: Poster type
+
+/// Big Shoulders Display (SIL Open Font License), the park-signpost voice for titles and signs only.
+/// SF carries every other piece of text. Falls back to SF Compressed Black if the font can't load.
+enum PosterFont {
+    private static let descriptor: CTFontDescriptor? = {
+        guard let url = Bundle.main.url(forResource: "big-shoulders-display-latin", withExtension: "woff2"),
+              let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
+        else { return nil }
+        return descriptors.first
+    }()
+
+    static var isAvailable: Bool { descriptor != nil }
+
+    /// A poster face at `size` points and the given variable weight (100–900), scaled with Dynamic Type.
+    static func uiFont(size: CGFloat, weight: CGFloat = 800, relativeTo style: UIFont.TextStyle = .largeTitle) -> UIFont {
+        let base: UIFont
+        if let descriptor {
+            let wght = 0x7767_6874 // 'wght'
+            let attributes = [kCTFontVariationAttribute as String: [wght: weight]] as CFDictionary
+            let weighted = CTFontDescriptorCreateCopyWithAttributes(descriptor, attributes)
+            base = CTFontCreateWithFontDescriptor(weighted, size, nil) as UIFont
+        } else {
+            base = UIFont.systemFont(ofSize: size, weight: .black, width: .compressed)
+        }
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
+    }
+}
+
+extension Font {
+    static func poster(_ size: CGFloat, weight: CGFloat = 800, relativeTo style: UIFont.TextStyle = .largeTitle) -> Font {
+        Font(PosterFont.uiFont(size: size, weight: weight, relativeTo: style))
+    }
+}
+
+// MARK: Trail blazes
+
+/// The painted trail marker for each genre: one ink and one shape, so no two trails look alike.
+struct Blaze {
+    enum Mark { case circle, square, triangle, diamond, bars }
+    let mark: Mark
+    let ink: Color
+}
+
+extension Genre {
+    var blaze: Blaze {
+        switch self {
+        case .romance: Blaze(mark: .circle, ink: Theme.rust)
+        case .romantasy: Blaze(mark: .diamond, ink: Theme.marigold)
+        case .fantasy: Blaze(mark: .triangle, ink: Theme.pine)
+        case .mystery: Blaze(mark: .square, ink: Theme.charcoal)
+        case .sciFi: Blaze(mark: .circle, ink: Theme.lake)
+        case .literary: Blaze(mark: .bars, ink: Theme.pine)
+        case .horror: Blaze(mark: .triangle, ink: Theme.charcoal)
+        case .historical: Blaze(mark: .square, ink: Theme.rust)
+        case .youngAdult: Blaze(mark: .diamond, ink: Theme.lake)
+        }
+    }
+
+    /// The trail's name on signposts.
+    var trailName: String { "\(name) Trail" }
+}
+
+/// A blaze painted on an oat plate, like a marker nailed to a trail post.
+struct BlazeView: View {
+    let blaze: Blaze
+    var size: CGFloat = 28
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.14)
+            .fill(Theme.oat)
+            .overlay(mark.padding(size * 0.2))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var mark: some View {
+        switch blaze.mark {
+        case .circle: Circle().fill(blaze.ink)
+        case .square: Rectangle().fill(blaze.ink)
+        case .triangle: TriangleShape().fill(blaze.ink)
+        case .diamond: Rectangle().fill(blaze.ink).rotationEffect(.degrees(45)).scaleEffect(0.72)
+        case .bars:
+            VStack(spacing: size * 0.1) {
+                Rectangle().fill(blaze.ink)
+                Rectangle().fill(blaze.ink)
+            }
+        }
+    }
+}
+
+struct TriangleShape: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: r.midX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+            p.closeSubpath()
+        }
     }
 }
