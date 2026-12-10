@@ -1,0 +1,73 @@
+# Fern & Fiction: build roadmap
+
+Source: the "Fern & Fiction roadmap" whiteboard on claude.ai (https://claude.ai/artifact/KJm9yrDeshNHmw9czi58RL), translated here for a native iPhone app with a public App Store launch.
+
+Nine phases, built and tested in order. Each ends at a gate you approve before the next one starts. Phase 0 matters most: stack, book data provider, taxonomy and catalog plan must be settled before catalog work (Phase 3 on) can begin. Open decisions live in [DECISIONS.md](DECISIONS.md).
+
+Changes for native iOS, compared with the whiteboard, are marked **(iOS)**.
+
+## Phases
+
+### Phase 0 · Discovery and decisions
+Stack, data providers, costs, data model, taxonomy.
+- [x] Roadmap, decisions and product docs in the repo
+- [ ] You confirm each decision in DECISIONS.md
+- [ ] Data model drafted (books, works, authors, genres, tags, warnings, lists)
+- [ ] Monthly cost estimate at launch
+
+**Gate:** you approve stack, sources and costs.
+
+### Phase 1 · Foundation and look
+Scaffold, design tokens, logo, nav shell, day and night themes, village prototype.
+- [x] XcodeGen project + GitHub Actions → TestFlight pipeline
+- [x] Tab shell (Village · Browse · Library · Profile), theme tokens with light and dark
+- [x] Book model with a small labelled sample catalog, unit tests
+- [ ] Logo and app icon
+- [ ] Visual direction (DESIGN.md), village prototype screen
+
+**Gate:** you approve the visual direction on your phone via TestFlight.
+
+### Phase 2 · Woodland world
+Clickable cottages, door animation, interiors, seasons, audio off by default.
+- **(iOS)** SpriteKit scene inside `SpriteView`; one cottage per genre
+- **(iOS)** The whiteboard's "mobile list view" becomes the accessible list alternative to the village (VoiceOver, Reduce Motion, Dynamic Type)
+
+**Gate:** works with VoiceOver, keyboard (iPad/hardware keyboard) and Reduce Motion.
+
+### Phase 3 · Catalog and search
+Schema, provider adapters, duplicate detection, search, filters, sorting, book cards.
+- Supabase Postgres schema; import jobs run server-side (Edge Functions), never in the app
+- Duplicate detection by ISBN-13 and Open Library work ID
+
+**Gate:** no made-up books or links; missing data shown honestly.
+
+### Phase 4 · Discovery and recommendations
+Quiz, 5 picks per cottage, personalization, Trending, Surprise Me.
+
+**Gate:** quiz works as a guest; personalization can be reset or turned off.
+
+### Phase 5 · Accounts and library
+Google, Apple and email sign-in; favorites; reading lists and status; account deletion.
+- **(iOS)** Sign in with Apple is required by App Review once Google sign-in is offered
+- **(iOS)** Account deletion must be available inside the app
+
+**Gate:** guests can still browse; permissions checked server-side (Postgres row-level security).
+
+### Phase 6 · Book pages and availability
+Detail and author pages, spice and warnings, read, borrow and buy links, ratings, issue reports.
+- Links open in an in-app Safari view
+
+**Gate:** only legitimate links; unknown warnings never shown as none ("not yet reviewed").
+
+### Phase 7 · Admin and automation
+Admin dashboard, import jobs, issue queue, in-site notifications, newsletter opt-in, analytics.
+- **(iOS)** Admin stays off the phone: Supabase Studio first, a small web admin later
+
+**Gate:** admin locked down; newsletter is explicit opt-in.
+
+### Phase 8 · Hardening and launch
+Accessibility, security, backups, legal drafts for review, private beta.
+- **(iOS)** Privacy nutrition labels, privacy policy and support URLs, App Review prep
+- **(iOS)** TestFlight external beta, then App Store release
+
+**Gate:** no critical bugs, backups tested, you approve launch.
