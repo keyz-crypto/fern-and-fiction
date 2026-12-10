@@ -78,28 +78,38 @@ struct TrailLayout {
     var trailhead: CGPoint { CGPoint(x: width * 0.5, y: TrailLayout.meadowTop + 6) }
     var trailEnd: CGPoint { CGPoint(x: width * 0.5, y: height - 70) }
 
-    /// Horizontal reach of the trail's bends: it leaves each door toward the middle of the valley
-    /// and swings wide enough to clear the signposts hanging under the houses.
-    static let reach: CGFloat = 170
+    /// Where the main trail passes cottage i: on the far side of the valley's middle from the cottage,
+    /// so it never runs under the signpost hanging below the house.
+    func junction(_ i: Int) -> CGPoint {
+        CGPoint(x: width * 0.5 + (isLeft(i) ? 32 : -32), y: door(i).y)
+    }
 
+    /// The main trail: down from the trailhead, past each junction, to the trail's end.
+    /// It holds its line beside each cottage and crosses the valley between cottages.
     var trail: Path {
         Path { p in
-            let r = TrailLayout.reach
-            var prev = trailhead
-            p.move(to: prev)
+            let first = junction(0)
+            p.move(to: trailhead)
+            p.addCurve(to: first, control1: CGPoint(x: trailhead.x, y: (trailhead.y + first.y) / 2),
+                       control2: CGPoint(x: first.x, y: (trailhead.y + first.y) / 2))
             for i in Genre.allCases.indices {
-                let d = door(i)
-                let towardMiddle: CGFloat = isLeft(i) ? 1 : -1
-                let leave = i == 0
-                    ? CGPoint(x: prev.x, y: prev.y + 70)
-                    : CGPoint(x: prev.x - towardMiddle * r, y: prev.y)
-                p.addCurve(to: d, control1: leave, control2: CGPoint(x: d.x + towardMiddle * r, y: d.y))
-                prev = d
+                let j = junction(i)
+                let hold = CGPoint(x: j.x, y: j.y + 100)
+                p.addLine(to: hold)
+                let next = i + 1 < Genre.allCases.count ? junction(i + 1) : trailEnd
+                p.addCurve(to: next, control1: CGPoint(x: hold.x, y: hold.y + 50),
+                           control2: CGPoint(x: next.x, y: next.y - 50))
             }
-            let lastTowardMiddle: CGFloat = isLeft(Genre.allCases.count - 1) ? 1 : -1
-            p.addCurve(to: trailEnd,
-                       control1: CGPoint(x: prev.x + lastTowardMiddle * r, y: prev.y),
-                       control2: CGPoint(x: trailEnd.x, y: trailEnd.y - 70))
+        }
+    }
+
+    /// Short side paths from the main trail to each cottage door.
+    var spurs: Path {
+        Path { p in
+            for i in Genre.allCases.indices {
+                p.move(to: junction(i))
+                p.addLine(to: door(i))
+            }
         }
     }
 }
@@ -113,6 +123,7 @@ struct TrailMapView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drawn: CGFloat = 0
+    private static let trailStroke = StrokeStyle(lineWidth: 4, lineCap: .round, dash: [10, 9])
 
     var body: some View {
         let valley = scheme == .dark ? Valley.dusk : Valley.day
@@ -123,10 +134,12 @@ struct TrailMapView: View {
                     ZStack(alignment: .topLeading) {
                         ValleyBackdrop(layout: layout, valley: valley)
 
-                        layout.trail
-                            .trim(from: 0, to: drawn)
-                            .stroke(valley.trail, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [10, 9]))
-                            .accessibilityHidden(true)
+                        Group {
+                            layout.trail.trim(from: 0, to: drawn).stroke(style: Self.trailStroke)
+                            layout.spurs.trim(from: 0, to: drawn).stroke(style: Self.trailStroke)
+                        }
+                        .foregroundStyle(valley.trail)
+                        .accessibilityHidden(true)
 
                         PosterHeader(valley: valley)
                             .padding(.horizontal, 20)
