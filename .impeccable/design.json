@@ -46,8 +46,7 @@
       { "genre": "Science Fiction", "mark": "circle", "ink": "lake" },
       { "genre": "Literary", "mark": "bars", "ink": "pine" },
       { "genre": "Horror", "mark": "triangle", "ink": "charcoal" },
-      { "genre": "Historical", "mark": "square", "ink": "rust" },
-      { "genre": "Young Adult", "mark": "diamond", "ink": "lake" }
+      { "genre": "Historical", "mark": "square", "ink": "rust" }
     ],
     "trailLayout": {
       "skyBandHeight": "460pt",
@@ -158,7 +157,7 @@
   ],
   "narrative": {
     "northStar": "The Trailhead Map",
-    "overview": "The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. The home tab is a poster you scroll through: a sky band with a marigold sun and the title set in poster type, three stacked ridge bands, then a long meadow where a dashed trail switchbacks past nine cottages, each with a painted blaze and a park signpost. It refuses the category default of a cover carousel under a cute header illustration.\n\nEverything the app draws is printed, not rendered: flat ink areas, hard edges, no gradients, no shadows. Light mode is the day valley; dark mode is the same valley at dusk with lit windows and a marigold trail. The screens the map opens (cottage, book, browse) are working screens and keep iOS inset-grouped list conventions, carrying the world through ink-tinted grounds, oat signboards, blazes and poster-type stop numbers rather than through illustration.\n\nThe owner has rejected three failure modes outright: too childish, too generic-bookish (cream paper with an old serif) and too plain. The poster face and the flat inks keep it adult and graphic; the trail map keeps it from being plain; keeping oat off the ground keeps it from being cream paper.",
+    "overview": "The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. The home tab is a poster you scroll through: a sky band with a marigold sun and the title set in poster type, three stacked ridge bands, then a long meadow where a dashed trail switchbacks past eight cottages, each with a painted blaze and a park signpost. It refuses the category default of a cover carousel under a cute header illustration.\n\nEverything the app draws is printed, not rendered: flat ink areas, hard edges, no gradients, no shadows. Light mode is the day valley; dark mode is the same valley at dusk with lit windows and a marigold trail. The screens the map opens (cottage, book, browse) are working screens and keep iOS inset-grouped list conventions, carrying the world through ink-tinted grounds, oat signboards, blazes and poster-type stop numbers rather than through illustration.\n\nThe owner has rejected three failure modes outright: too childish, too generic-bookish (cream paper with an old serif) and too plain. The poster face and the flat inks keep it adult and graphic; the trail map keeps it from being plain; keeping oat off the ground keeps it from being cream paper.",
     "keyCharacteristics": [
       "Six silkscreen inks, plus screens and overprints of those inks; never a new hue.",
       "Flat ink only: no gradients, blur or shadows in anything the app draws.",

@@ -78,8 +78,12 @@ enum Gen {
         case 1: []
         default: (0..<int(1...3, &rng)).map { _ in nonEmptyText(maxLength: 8, &rng) }
         }
+        let genre = Genre.allCases.randomElement(using: &rng)!
+        // Sometimes other cottages too, now and then repeating one or naming home again (Book.cottages copes).
+        let alsoIn: [Genre] = (0..<int(0...2, &rng)).map { _ in Genre.allCases.randomElement(using: &rng)! }
         return Book(id: id, title: title, author: nonEmptyText(maxLength: 2 + size, &rng),
-                    year: int(1600...2030, &rng), genre: Genre.allCases.randomElement(using: &rng)!,
+                    year: int(0...5, &rng) == 0 ? nil : int(1600...2030, &rng), genre: genre, alsoIn: alsoIn,
+                    audience: bool(&rng) ? nil : Audience.allCases.randomElement(using: &rng),
                     isbn13: bool(&rng) ? nil : String((0..<13).map { _ in Character(String(int(0...9, &rng))) }),
                     spice: spice, warnings: warnings)
     }

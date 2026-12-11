@@ -2,7 +2,7 @@
 
 Source: the "Fern & Fiction roadmap" whiteboard on claude.ai (https://claude.ai/artifact/KJm9yrDeshNHmw9czi58RL), translated here for a native iPhone app with a public App Store launch.
 
-Nine phases, built and tested in order. Each ends at a gate you approve before the next one starts. Phase 0 matters most: stack, book data provider, taxonomy and catalog plan must be settled before catalog work (Phase 3 on) can begin. Open decisions live in [DECISIONS.md](DECISIONS.md).
+Nine phases, built and tested in order, with one early reader test in the middle (after Phase 3). Each ends at a gate you approve before the next one starts. Phase 0 matters most: stack, book data provider, taxonomy and catalog plan must be settled before catalog work (Phase 3 on) can begin. Open decisions live in [DECISIONS.md](DECISIONS.md).
 
 Changes for native iOS, compared with the whiteboard, are marked **(iOS)**.
 
@@ -34,7 +34,7 @@ Clickable cottages, door animation, interiors, seasons, audio off by default.
 - [x] Door animation: the door folds open onto a lit room before the cottage screen slides in; skipped under Reduce Motion
 - [x] Interiors: each cottage screen opens inside the house, with the trail's sign, a window onto the valley and one book spine per book
 - [x] Seasons: the valley follows the calendar (flipped south of the equator): spring flowers, autumn trees, winter snow and a snowy meadow
-- [ ] Audio, off by default: waits for recorded sounds we have the rights to; no placeholder sounds
+- [ ] Audio, off by default: **deferred until after the reader test.** Waits for recorded sounds we have the rights to; no placeholder sounds
 - [ ] Gate check on a device: VoiceOver, hardware keyboard (iPad) and Reduce Motion
 - **(iOS)** The whiteboard's "mobile list view" becomes the accessible list alternative to the village (VoiceOver, Reduce Motion, Dynamic Type)
 
@@ -43,6 +43,8 @@ Clickable cottages, door animation, interiors, seasons, audio off by default.
 ### Phase 3 · Catalog and search
 Schema, provider adapters, duplicate detection, search, filters, sorting, book cards.
 - [x] Supabase Postgres schema with pgTAP tests (`supabase/`, CI: `database.yml`)
+- [x] Books can stand in more than one cottage; Young Adult is an audience; search matches tags
+- [x] Review tracking: reviewer, launch set, `review_queue`
 - [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
 - [ ] Create the hosted Supabase project and link it (owner)
 - [ ] Import jobs as Edge Functions (Open Library first, Google Books to fill gaps), never in the app
@@ -50,6 +52,15 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [ ] Browse filters and sorting, book cards
 
 **Gate:** no made-up books or links; missing data shown honestly.
+
+### Reader test (between Phase 3 and Phase 4)
+The village is built; nobody has used the catalog yet. Before more polish, put the real thing in front of readers.
+- [ ] Launch set reviewed (at least the Romance and Romantasy cottages)
+- [ ] TestFlight build reading from Supabase: village, search (including moods and tropes), book pages
+- [ ] 5–10 readers use it for a week; ask how they actually choose a book (genre, mood, trope, "like X")
+- [ ] Decide from what they say: does the quiz move earlier, does the village stay the home screen?
+
+**Gate:** you've read the feedback and decided what changes.
 
 ### Phase 4 · Discovery and recommendations
 Quiz, 5 picks per cottage, personalization, Trending, Surprise Me.

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(32);
+select plan(39);
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Taxonomy matches the app
@@ -12,8 +12,8 @@ select plan(32);
 select results_eq(
   'select id from genres order by position',
   $$ values ('romance'), ('romantasy'), ('fantasy'), ('mystery'), ('sciFi'), ('literary'), ('horror'),
-            ('historical'), ('youngAdult') $$,
-  'genres are the app''s nine Genre raw values, in cottage order'
+            ('historical') $$,
+  'genres are the app''s eight Genre raw values, in cottage order (Young Adult is an audience, not a cottage)'
 );
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -135,6 +135,36 @@ select results_eq(
 select is((select year from catalog_books where id = 'die-strasse'), null,
   'a missing year stays missing');
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- More than one cottage, audience, tags, reviewing
+-- ---------------------------------------------------------------------------------------------------------------
+
+select is((select also_in from catalog_books where id = 'wuthering-heights'), '{}'::text[],
+  'a book with no other cottages reads an empty list, never null');
+insert into work_other_genres values
+  ('b0000000-0000-0000-0000-000000000001', 'historical'),
+  ('b0000000-0000-0000-0000-000000000001', 'romance'),
+  ('b0000000-0000-0000-0000-000000000001', 'literary');
+select is((select also_in from catalog_books where id = 'wuthering-heights'), array['literary', 'historical'],
+  'other cottages come in village order and never repeat the home cottage');
+
+select throws_ok(
+  $$ insert into works (slug, title, genre_id) values ('ya-book', 'YA Book', 'youngAdult') $$,
+  '23503', null, 'Young Adult is no longer a cottage');
+update works set audience = 'young_adult' where slug = 'die-strasse';
+select is((select audience::text from catalog_books where id = 'die-strasse'), 'young_adult',
+  'audience reads as the app''s Audience raw value');
+
+insert into tags (id, kind, name) values ('enemies-to-lovers', 'trope', 'Enemies to Lovers');
+insert into work_tags values ('b0000000-0000-0000-0000-000000000002', 'enemies-to-lovers');
+select results_eq($$ select id from search_books('enemies to') $$, $$ values ('die-strasse') $$,
+  'search finds a book by its trope or mood');
+
+update works set launch_set = true where slug = 'die-strasse';
+select results_eq($$ select slug, needs_spice, needs_warnings, needs_audience from review_queue $$,
+  $$ values ('die-strasse', true, false, false), ('wuthering-heights', false, false, true) $$,
+  'the review queue lists what still needs a person, launch-set books first');
+
 select results_eq($$ select id from search_books('strasse') $$, $$ values ('die-strasse') $$,
   'search folds ß like the app');
 select results_eq($$ select id from search_books('BRONTE') $$, $$ values ('wuthering-heights') $$,
@@ -155,6 +185,8 @@ select throws_ok($$ insert into genres values ('poetry', 'Poetry', 10) $$, '4250
   'a guest cannot write to the catalog');
 select throws_ok($$ select * from source_records $$, '42501', null,
   'a guest cannot read provider records');
+select throws_ok($$ select * from review_queue $$, '42501', null,
+  'a guest cannot read the review queue');
 reset role;
 
 select * from finish();

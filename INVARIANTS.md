@@ -11,15 +11,16 @@ Every run uses a fresh random seed and prints it on failure. To replay a failure
 |---|---|---|
 | Unreviewed spice or warnings always read "Not yet reviewed". Reviewed values never do. | Proof by cases on `spiceLabel` and `warningsLabel`, plus a property test | `testUnreviewedAndReviewedLabelsNeverMeet` |
 | Saving and loading a book changes nothing. A missing spice level stays missing and never becomes "No spice" (raw value 0). | Property test | `testJSONRoundTripKeepsEveryField` |
-| Every book is in exactly one cottage, and each cottage lists its books by title. | Proof, see C1 below, plus a property test | `testCottagesPartitionTheCatalog` |
+| Every book stands in each of its cottages (home first, then `alsoIn`) exactly once and in no other, and each cottage lists its books by title. With no `alsoIn` this is the old one-cottage partition. | Proof, see C1 below, plus property tests | `testCottagesCoverTheCatalog`, `testCottagesStartAtHomeAndNeverRepeat` |
 | Search returns only catalog books, never repeats one, and orders results by title. A blank query returns everything. | Property test | `testSearchReturnsSortedSubsetAndBlankReturnsAll` |
 | Any piece of a title or author finds its book, in any case and with or without accents. | Property test | `testAnyPieceOfTitleOrAuthorFindsTheBook` |
 | A longer query never finds more than a query it contains. | Property test | `testLongerQueriesNarrowResults` |
 | The indexed catalog shelves exactly like the original code. Its search finds everything the original did, in the same order, plus matches inside letters that fold to several letters (ﬁ → fi, ß → ss). The one exception is the original's half-letter matches for ẞ, described in counterexample 5. | Property test against the original code, kept as `ReferenceCatalog` | `testIndexedCatalogMatchesReference` |
 | The bundled sample is well formed: trimmed titles, real years, and valid ISBN-13 check digits. | Exhaustive check over the sample | `testSampleDataIsWellFormed` |
 
-**C1, cottages partition the catalog.** `Dictionary(grouping:by:)` puts each book in exactly one group,
-the one for its own genre. It appends books to their group in input order. The input is the title-sorted
+**C1, cottages cover the catalog.** The init walks the title-sorted books once and appends each book to the
+shelf of every genre in `book.cottages`, which lists each genre once, so a book lands on each of its shelves
+exactly once and on no other. Books are appended to their shelves in input order. The input is the title-sorted
 list, and Swift's sort is stable, so each group is sorted by title, and books with the same title keep
 their catalog order. The original filter-then-sort code gives the same order, which the reference test
 confirms.
@@ -98,9 +99,10 @@ Tests are pgTAP in `supabase/tests/catalog_test.sql`, run by the `Database` work
 | No made-up books: a work must have a provider record, on itself or on one of its editions, by the end of the transaction that creates it | Deferred constraint trigger `works_need_provider_record` | "a work with no provider record is refused at commit" |
 | Unreviewed spice and warnings are null, never 0 or an empty list. A reviewed work with no warnings reads `{}` ("None noted") | `spice_has_review` check; `check_warning_review` triggers; `catalog_books` view | the "Unknown is never none" block |
 | One row per ISBN-13, per Open Library work/edition key, per Google Books id, per provider record | Unique constraints; ISBN-13 check digit validated | the "Duplicates are refused" block |
-| Genre ids are exactly the app's `Genre` raw values, in cottage order | Seeded in the migration | "genres are the app's nine Genre raw values" |
+| Genre ids are exactly the app's `Genre` raw values, in cottage order | Seeded in the migration | "genres are the app's eight Genre raw values" |
 | Search folds like `Catalog.searchKey` (ß → ss, ligatures split) and sorts like `ReaderSortKey` (folded title, exact title, id, code point order) | `fold()`, `search_books()` with collation "C" | the search tests |
-| Guests read the catalog but write nothing, and never see provider payloads or import runs | RLS read policies; write privileges revoked from `anon`/`authenticated` | the "Access" block |
+| A book's other cottages (`also_in`) come in village order, never repeat its home cottage, and read `{}` rather than null | `catalog_books` view | "other cottages come in village order…" |
+| Guests read the catalog but write nothing, and never see provider payloads or import runs | RLS read policies; write privileges revoked from `anon`/`authenticated`; `review_queue` is service-role only | the "Access" block |
 
 ## Counterexamples found, and what happened to them
 
@@ -138,7 +140,7 @@ times come from the CI Debug build, so treat them as ratios, not absolute speeds
 
 | Operation | 2,000 books | 20,000 books |
 |---|---|---|
-| One village redraw (all nine cottages) | 10.8 ms → 0.002 ms (about 6,000×) | 103 ms → 0.002 ms (about 57,000×) |
+| One village redraw (all nine cottages, measured before Young Adult left) | 10.8 ms → 0.002 ms (about 6,000×) | 103 ms → 0.002 ms (about 57,000×) |
 | Opening Browse (empty search) | 10.3 ms → 0.001 ms (about 12,000×) | 93 ms → 0.001 ms (about 106,000×) |
 | 100 searches, one per keystroke | 1,856 ms → 141 ms (13×) | 16,613 ms → 1,375 ms (12×) |
 | Building the indexes, once at load | 16 ms | 148 ms |

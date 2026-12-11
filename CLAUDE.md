@@ -7,7 +7,7 @@ Before building or changing UI, read DESIGN.md.
 ## What this is
 
 A native iPhone app (SwiftUI, iOS 17+) for finding books. The home screen is an illustrated trail map: a valley with
-nine cottages, one per genre, joined by a dashed trail. Tap a cottage to go inside and see its books; each book has a
+eight cottages, one per genre (a book can stand in several; Young Adult is an audience, not a cottage), joined by a dashed trail. Tap a cottage to go inside and see its books; each book has a
 page with honest spice and content-warning status ("Not yet reviewed", never "none"). Goal: public App Store launch.
 
 - Repo: `keyz-crypto/fern-and-fiction` (private), branch `main`. Folder: `C:\Users\swagg\Documents\fern-and-fiction`.
@@ -30,7 +30,7 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | File | Contents |
 |---|---|
 | `FernFiction/App/FernFictionApp.swift` | App entry; loads the bundled sample catalog |
-| `FernFiction/Model/Book.swift` | `Book`, `Genre` (9 cases), `SpiceLevel`; `spice`/`warnings` are `nil` until reviewed |
+| `FernFiction/Model/Book.swift` | `Book`, `Genre` (8 cases), `Audience`, `SpiceLevel`; `alsoIn` (other cottages), `cottages`; `year`/`audience`/`spice`/`warnings` are `nil` when unknown |
 | `FernFiction/Model/Catalog.swift` | Catalog with indexes built once at load; `search` folds case/accents (ß→ss); `ReaderSortKey` (strict total order) |
 | `FernFiction/Views/RootView.swift` | Tab shell (Village, Browse, Library, Profile), cottage screen, Browse, Book page, `FactRow`, `Unmapped` dashed outline |
 | `FernFiction/Views/VillageView.swift` | Wander/List switch, `Season`, `Valley` palettes, `TrailLayout` geometry, map drawing, `CottageMarker` (door animation), `Signboard`, `SignPlate`, trail index |
@@ -46,7 +46,8 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 
 ## How to build and verify (the machine is Windows: no Xcode, no simulator)
 
-Every check runs on GitHub Actions (macOS 15). Commit, push to `main`, then watch the run; tests take about 20 minutes.
+Every check runs on GitHub Actions (macOS 15). Commit, push to `main`, then watch the run; the iOS run takes about 5 minutes.
+The catalog benchmark is off by default (it alone took 21 minutes): run it with `gh workflow run testflight.yml -f benchmarks=true`.
 
 ```sh
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -q
@@ -80,6 +81,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
   recorded sounds with rights: no placeholders), and the gate check on a real device (VoiceOver, iPad hardware keyboard,
   Reduce Motion).
 - Phase 0 decisions confirmed (11 Dec). Phase 3 started: Supabase catalog schema and its pgTAP tests are in `supabase/`.
+- 11 Dec, after a critique of the plan: 8 cottages (books can stand in several; YA is an audience), launch set of
+  150–300 fully reviewed books instead of 2,000, a reader test after Phase 3, audio deferred, benchmark made opt-in.
 - Next in Phase 3: hosted Supabase project (owner creates it), Open Library import Edge Function, app reads `catalog_books`.
 - 37 tests, all passing on the last run.
 
@@ -88,11 +91,11 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 1. Apple keys as GitHub secrets (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`) and the `BUNDLE_ID` variable,
    so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
 2. Create the hosted Supabase project and give the project ref (keys go in GitHub secrets, never in chat or the repo).
-3. Confirm the remaining Proposed rows in DECISIONS.md (Phases 4, 6, 7, 8) before those phases.
+3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
+4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
 
 ## Known gaps
 
-- `Book.year` is an `Int`, but `catalog_books.year` is null when no provider gives a year: make it optional before the app reads Supabase.
 - `AccentColor` asset is still the old green; the app tints from `Theme.accent` instead.
 - The OFL licence texts for Big Shoulders Display and Libre Franklin are not bundled yet (required before launch).
 - `Font.poster`/`Font.reading` scale with the phone's text size but ignore SwiftUI's `dynamicTypeSize` environment.
@@ -100,6 +103,7 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 
 ## Working with the owner
 
+- Challenge the owner's ideas: name the weak assumptions and risks with a recommendation, then build what they decide.
 - Keep replies short: result first, a few bullets at most.
 - Pushing to `main` to get CI results is the normal workflow here. Ask before anything else outward-facing.
 - Never commit secrets. Do not bring back SpriteKit for the village (VoiceOver and Dynamic Type can't reach it).

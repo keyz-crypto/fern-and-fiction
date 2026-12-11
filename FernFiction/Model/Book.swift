@@ -1,8 +1,11 @@
 import Foundation
 
 /// A top-level genre. Each one is a cottage in the village.
+///
+/// Young Adult is not here: it is an age group, not a genre, so it is `Audience`. A YA fantasy stands in the
+/// Fantasy cottage instead of having to choose between two.
 enum Genre: String, Codable, CaseIterable, Identifiable {
-    case romance, romantasy, fantasy, mystery, sciFi, literary, horror, historical, youngAdult
+    case romance, romantasy, fantasy, mystery, sciFi, literary, horror, historical
 
     var id: String { rawValue }
 
@@ -16,7 +19,19 @@ enum Genre: String, Codable, CaseIterable, Identifiable {
         case .literary: "Literary"
         case .horror: "Horror"
         case .historical: "Historical"
-        case .youngAdult: "Young Adult"
+        }
+    }
+}
+
+/// Who a book is written for. `nil` on a book means nobody has checked yet.
+enum Audience: String, Codable, CaseIterable {
+    case adult
+    case youngAdult = "young_adult"
+
+    var name: String {
+        switch self {
+        case .adult: "Adult"
+        case .youngAdult: "Young adult"
         }
     }
 }
@@ -40,8 +55,14 @@ struct Book: Codable, Identifiable, Hashable {
     let id: String
     let title: String
     let author: String
-    let year: Int
+    /// First publication year. `nil` when no provider gives one; never guessed.
+    let year: Int?
+    /// The book's home cottage: its trail sign and blaze.
     let genre: Genre
+    /// Other cottages the book also stands in (Fourth Wing: Romantasy, also Fantasy). `cottages` drops any repeat.
+    let alsoIn: [Genre]
+    /// `nil` until checked.
+    let audience: Audience?
     /// Only set from a provider record; never typed in by hand.
     let isbn13: String?
     /// `nil` until an admin has reviewed it.
@@ -49,12 +70,43 @@ struct Book: Codable, Identifiable, Hashable {
     /// `nil` until reviewed. An empty array means reviewed and nothing to warn about.
     let warnings: [String]?
 
+    enum CodingKeys: String, CodingKey {
+        case id, title, author, year, genre, isbn13, spice, warnings
+        case alsoIn = "also_in"
+        case audience
+    }
+
     static let notReviewed = "Not yet reviewed"
+
+    /// Every cottage the book stands in, home first, each once.
+    var cottages: [Genre] {
+        var seen: Set<Genre> = [genre]
+        return [genre] + alsoIn.filter { seen.insert($0).inserted }
+    }
 
     var spiceLabel: String { spice?.name ?? Book.notReviewed }
 
     var warningsLabel: String {
         guard let warnings else { return Book.notReviewed }
         return warnings.isEmpty ? "None noted" : warnings.joined(separator: ", ")
+    }
+
+    var audienceLabel: String { audience?.name ?? Book.notReviewed }
+}
+
+extension Book {
+    /// `also_in` and `audience` may be missing in older JSON: no other cottages, audience unknown.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id),
+                  title: try c.decode(String.self, forKey: .title),
+                  author: try c.decode(String.self, forKey: .author),
+                  year: try c.decodeIfPresent(Int.self, forKey: .year),
+                  genre: try c.decode(Genre.self, forKey: .genre),
+                  alsoIn: try c.decodeIfPresent([Genre].self, forKey: .alsoIn) ?? [],
+                  audience: try c.decodeIfPresent(Audience.self, forKey: .audience),
+                  isbn13: try c.decodeIfPresent(String.self, forKey: .isbn13),
+                  spice: try c.decodeIfPresent(SpiceLevel.self, forKey: .spice),
+                  warnings: try c.decodeIfPresent([String].self, forKey: .warnings))
     }
 }

@@ -134,7 +134,6 @@ extension Genre {
         case .literary: Blaze(mark: .bars, ink: Theme.pine)
         case .horror: Blaze(mark: .triangle, ink: Theme.charcoal)
         case .historical: Blaze(mark: .square, ink: Theme.rust)
-        case .youngAdult: Blaze(mark: .diamond, ink: Theme.lake)
         }
     }
 

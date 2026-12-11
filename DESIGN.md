@@ -131,7 +131,7 @@ components:
 
 **Creative North Star: "The Trailhead Map"**
 
-The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. The home tab is a poster you scroll through: a sky band with a marigold sun and the title set in poster type, three stacked ridge bands, then a long meadow where a dashed trail switchbacks past nine cottages, each with a painted blaze and a park signpost. It refuses the category default of a cover carousel under a cute header illustration.
+The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. The home tab is a poster you scroll through: a sky band with a marigold sun and the title set in poster type, three stacked ridge bands, then a long meadow where a dashed trail switchbacks past eight cottages, each with a painted blaze and a park signpost. It refuses the category default of a cover carousel under a cute header illustration.
 
 Everything the app draws is printed, not rendered: flat ink areas, hard edges, no gradients, no shadows. Light mode is the day valley; dark mode is the same valley at dusk with lit windows and a marigold trail. The screens the map opens (cottage, book, browse) are working screens and keep iOS inset-grouped list conventions, carrying the world through ink-tinted grounds, oat signboards, blazes and poster-type stop numbers rather than through illustration.
 
@@ -155,7 +155,7 @@ Six flat silkscreen inks printed straight onto the screen, with a handful of scr
 
 ### Secondary
 - **Rust** (rust): the trail by day, day roofs, stop numbers by day (`Theme.trail` light), and the Romance and Historical blazes.
-- **Lake** (lake): the day sky, and the Science Fiction and Young Adult blazes.
+- **Lake** (lake): the day sky, and the Science Fiction blaze.
 
 ### Neutral
 - **Oat** (oat): signboards, blaze plates, the cottage header row, the sample banner, the trail-end sign, and day cottage walls. Also the body-text colour at dusk (`Theme.ink` dark) and the dusk title.
@@ -266,7 +266,6 @@ The genre's painted trail marker, one ink plus one shape. On its own oat plate i
 | Literary | twin bars | pine |
 | Horror | triangle | charcoal |
 | Historical | square | rust |
-| Young Adult | diamond | lake |
 
 No two genres share both mark and ink. Trail names read "<Genre> Trail".
 

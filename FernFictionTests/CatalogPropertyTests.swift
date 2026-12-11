@@ -7,7 +7,7 @@ struct ReferenceCatalog {
     let books: [Book]
 
     func books(in genre: Genre) -> [Book] {
-        books.filter { $0.genre == genre }.sorted(by: Catalog.readerOrder)
+        books.filter { $0.cottages.contains(genre) }.sorted(by: Catalog.readerOrder)
     }
 
     func search(_ query: String) -> [Book] {
@@ -59,18 +59,32 @@ final class CatalogPropertyTests: XCTestCase {
 
     // MARK: Cottages
 
-    /// Every book lives in exactly one cottage, and each cottage lists its books by title.
-    func testCottagesPartitionTheCatalog() {
-        forAll("cottage partition", { rng, size in Gen.books(size: size, &rng) }) { books in
+    /// Every book stands in each of its cottages exactly once and in no other, and each cottage lists its
+    /// books by title. With no `alsoIn`, this is the old partition: one cottage per book.
+    func testCottagesCoverTheCatalog() {
+        forAll("cottage cover", { rng, size in Gen.books(size: size, &rng) }) { books in
             let catalog = Catalog(books: books, isSample: false)
-            var seen: [String] = []
+            var seen: [String: Set<Genre>] = [:]
             for genre in Genre.allCases {
                 let shelf = catalog.books(in: genre)
-                if shelf.contains(where: { $0.genre != genre }) { return "\(genre) shelf holds another genre" }
+                if shelf.contains(where: { !$0.cottages.contains(genre) }) { return "\(genre) shelf holds a book that isn't on its trail" }
+                if Set(ids(shelf)).count != shelf.count { return "\(genre) shelf lists a book twice" }
                 if zip(shelf, shelf.dropFirst()).contains(where: { Catalog.readerOrder($1, $0) }) { return "\(genre) shelf is out of order" }
-                seen += ids(shelf)
+                for book in shelf { seen[book.id, default: []].insert(genre) }
             }
-            return seen.sorted() == ids(books).sorted() ? nil : "cottages lose or duplicate books"
+            for book in books where seen[book.id] != Set(book.cottages) {
+                return "\(book.id) stands in \(seen[book.id] ?? []) but belongs in \(book.cottages)"
+            }
+            return nil
+        }
+    }
+
+    /// A book's cottages start with its home genre and never repeat one.
+    func testCottagesStartAtHomeAndNeverRepeat() {
+        forAll("cottages shape", { rng, size in Gen.book(id: "x", size: size, &rng) }) { book in
+            if book.cottages.first != book.genre { return "cottages don't start with the home genre" }
+            if Set(book.cottages).count != book.cottages.count { return "cottages repeat a genre" }
+            return Set(book.cottages) == Set([book.genre] + book.alsoIn) ? nil : "cottages lost a genre"
         }
     }
 
@@ -192,7 +206,9 @@ final class CatalogPropertyTests: XCTestCase {
         for book in catalog.books {
             XCTAssertEqual(book.title, book.title.trimmingCharacters(in: .whitespacesAndNewlines), book.id)
             XCTAssertFalse(book.title.isEmpty || book.author.isEmpty, book.id)
-            XCTAssertTrue((1...thisYear).contains(book.year), "\(book.id) year \(book.year)")
+            if let year = book.year { XCTAssertTrue((1...thisYear).contains(year), "\(book.id) year \(year)") }
+            XCTAssertFalse(book.alsoIn.contains(book.genre), "\(book.id) lists its home cottage again")
+            XCTAssertEqual(Set(book.alsoIn).count, book.alsoIn.count, "\(book.id) repeats a cottage")
             if let isbn = book.isbn13 { XCTAssertTrue(isValidISBN13(isbn), "\(book.id) ISBN \(isbn)") }
         }
     }

@@ -133,7 +133,7 @@ struct BookRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(book.title).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
-            Text("\(book.author) · \(String(book.year))")
+            Text(book.year.map { "\(book.author) · \(String($0))" } ?? book.author)
                 .font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
         }
         .padding(.vertical, 2)
@@ -154,6 +154,9 @@ struct BookDetailView: View {
                         FactRow(label: "Spice", value: book.spiceLabel, reviewed: book.spice != nil, stacked: typeSize.isAccessibilitySize)
                         Rectangle().fill(Theme.ink.opacity(0.12)).frame(height: 1).padding(.leading, 16)
                         FactRow(label: "Content warnings", value: book.warningsLabel, reviewed: book.warnings != nil,
+                                stacked: typeSize.isAccessibilitySize)
+                        Rectangle().fill(Theme.ink.opacity(0.12)).frame(height: 1).padding(.leading, 16)
+                        FactRow(label: "Written for", value: book.audienceLabel, reviewed: book.audience != nil,
                                 stacked: typeSize.isAccessibilitySize)
                     }
                     .background(Theme.plate, in: RoundedRectangle(cornerRadius: 2))
@@ -185,7 +188,7 @@ struct BookDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 (Text(book.author).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
-                 + Text("  ·  first published \(String(book.year))").font(.reading(.body)).foregroundStyle(Theme.inkSoft))
+                 + Text(book.year.map { "  ·  first published \(String($0))" } ?? "").font(.reading(.body)).foregroundStyle(Theme.inkSoft))
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -202,6 +205,12 @@ struct BookDetailView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Trail: \(book.genre.trailName)")
+            if book.cottages.count > 1 {
+                Text("Also on the " + book.cottages.dropFirst().map(\.trailName).joined(separator: " and the "))
+                    .font(.reading(.subheadline))
+                    .foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.top, 16)
     }

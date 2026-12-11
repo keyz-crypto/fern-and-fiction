@@ -4,7 +4,15 @@ import XCTest
 /// Times the indexed catalog against the reference (the original filter-and-sort code) on the same books.
 /// Prints `BENCH` lines into the test log. CI runs the Debug build, so absolute times are pessimistic;
 /// the ratios are what matter.
+///
+/// Off by default: at 20,000 books the reference code takes about 21 minutes on CI, nearly the whole test run.
+/// Run it with the workflow's "Run benchmarks" option, or set RUN_BENCHMARKS=1 on the test scheme.
 final class CatalogBenchmarks: XCTestCase {
+
+    override func setUpWithError() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["RUN_BENCHMARKS"] == "1",
+                          "Benchmarks are off; set RUN_BENCHMARKS=1 to run them")
+    }
 
     private func fastest(_ runs: Int = 5, _ work: () -> Void) -> Double {
         var best = Double.infinity

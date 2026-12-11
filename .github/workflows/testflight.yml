@@ -8,6 +8,11 @@ on:
   pull_request:
     paths-ignore: ['supabase/**', '.github/workflows/database.yml']
   workflow_dispatch:
+    inputs:
+      benchmarks:
+        description: Run the catalog benchmarks (adds about 21 minutes)
+        type: boolean
+        default: false
 
 concurrency:
   group: testflight-${{ github.ref }}
@@ -47,6 +52,8 @@ jobs:
           ')
           echo "Testing on simulator $UDID"
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          # xcodebuild passes TEST_RUNNER_* variables to the tests without the prefix.
+          export TEST_RUNNER_RUN_BENCHMARKS=${{ inputs.benchmarks && '1' || '0' }}
           xcodebuild test \
             -project FernFiction.xcodeproj \
             -scheme FernFiction \

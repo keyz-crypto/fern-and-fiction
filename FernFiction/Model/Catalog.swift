@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// The books the app knows about. Today: a small bundled sample. Phase 3 replaces this with the Supabase catalog.
+/// The books the app knows about. Today: a small bundled sample. Phase 3 replaces this with the Supabase
+/// catalog (`catalog_books`), whose rows decode as `Book`.
 ///
 /// A catalog never changes after it loads, so its sorted views are built once here: the village asks every
 /// cottage for its books on each redraw, and Browse searches on every keystroke.
@@ -36,7 +37,8 @@ final class Catalog {
 
     /// Every book in reader order (see `readerOrder`).
     private let byTitle: [Book]
-    /// Each genre's books, by title (grouping keeps `byTitle`'s order).
+    /// Each cottage's books, by title: every book on the shelf of each of its `cottages`, once.
+    /// Appending in `byTitle`'s order keeps every shelf in reader order.
     private let byGenre: [Genre: [Book]]
     /// Title and author with case and accents folded away, in `byTitle`'s order.
     private let searchKeys: [(title: String, author: String)]
@@ -46,7 +48,11 @@ final class Catalog {
         self.isSample = isSample
         let sorted = books.map { (ReaderSortKey($0), $0) }.sorted { $0.0 < $1.0 }.map(\.1)
         byTitle = sorted
-        byGenre = Dictionary(grouping: sorted, by: \.genre)
+        var shelves: [Genre: [Book]] = [:]
+        for book in sorted {
+            for genre in book.cottages { shelves[genre, default: []].append(book) }
+        }
+        byGenre = shelves
         searchKeys = sorted.map { (Catalog.searchKey($0.title), Catalog.searchKey($0.author)) }
     }
 

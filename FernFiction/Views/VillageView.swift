@@ -428,7 +428,7 @@ struct PosterHeader: View {
                 .font(.poster(60))
                 .foregroundStyle(valley.title)
                 .accessibilityAddTraits(.isHeader)
-            Text("Nine trails, one for every kind of reader. Pick a cottage to see its books.")
+            Text("Eight trails, one for every kind of reader. Pick a cottage to see its books.")
                 .font(.reading(.subheadline, weight: 500))
                 .foregroundStyle(valley.title.opacity(0.85))
                 .frame(maxWidth: 250, alignment: .leading)
