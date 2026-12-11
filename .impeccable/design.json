@@ -24,7 +24,7 @@
       "ridge-far-dusk": { "role": "secondary", "displayName": "Far Ridge (dusk)", "canonical": "#3B5566", "oklch": "oklch(43.6% 0.042 238)", "source": "Valley.dusk.ridgeFar", "tintOf": "lake overprint", "tonalRamp": ["#090C0E", "#1D262D", "#334550", "#4B6576", "#6B8699", "#95A8B6", "#BFCBD3", "#EBEFF2"] },
       "sky-dusk": { "role": "secondary", "displayName": "Dusk Sky", "canonical": "#26364A", "oklch": "oklch(32.8% 0.042 254)", "source": "Valley.dusk.sky", "tintOf": "lake over charcoal", "note": "Drifts bluest of the tints; a recorded dusk value, not a licence for more blues.", "tonalRamp": ["#090B0E", "#1F262D", "#384351", "#526378", "#72849B", "#99A6B7", "#C2CAD4", "#ECEFF3"] },
       "wall-dusk": { "role": "neutral", "displayName": "Cottage Wall (dusk)", "canonical": "#3A4A42", "oklch": "oklch(39.3% 0.024 163)", "source": "Valley.dusk.wall", "tintOf": "pine over charcoal", "tonalRamp": ["#0A0C0B", "#212724", "#3A453F", "#55665D", "#76877E", "#9CA9A2", "#C4CBC7", "#ECEFEE"] },
-      "roof-dusk": { "role": "secondary", "displayName": "Cottage Roof (dusk)", "canonical": "#8A3F2C", "oklch": "oklch(46.2% 0.107 35)", "source": "Valley.dusk.roof", "tintOf": "rust over charcoal", "tonalRamp": ["#110907", "#371D16", "#633225", "#934835", "#B86A56", "#CF9585", "#E4C0B6", "#F9EBE7"] }
+      "roof-dusk": { "role": "secondary", "displayName": "Cottage Roof (dusk)", "canonical": "#B04D35", "oklch": "oklch(54.4% 0.135 35)", "source": "Valley.dusk.roof", "tintOf": "rust over charcoal", "tonalRamp": ["#1D0200", "#4A0C00", "#7D1D02", "#A5432B", "#CD674E", "#F78D72", "#FEC5B6", "#FFF2EE"] }
     },
     "adaptiveRoles": [
       { "name": "accent", "light": "pine", "dark": "marigold", "purpose": "Control and tab tint (Theme.accent)." },

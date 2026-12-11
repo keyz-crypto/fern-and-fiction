@@ -43,12 +43,10 @@ final class ValleyColorTests: XCTestCase {
         }
     }
 
-    /// a10ff74 made dusk roofs visible. WCAG 1.4.11 asks 3:1 for graphics people need to see; the dusk roof
-    /// does not reach it against the meadow (about 2.2:1). Recorded as a known counterexample: when the roof
-    /// is brightened (0xB04D35 reaches 3:1) this test will report an unexpected pass, so remove the expectation.
+    /// a10ff74 made dusk roofs visible; WCAG 1.4.11 asks 3:1 for graphics people need to see. The dusk roof
+    /// was 2.2:1 against the meadow until it was brightened to #B04D35 (3.1:1).
     func testRoofsMeetNonTextContrast() {
         XCTAssertGreaterThanOrEqual(contrast(Valley.day.roof, Valley.day.meadow), 3, "day roofs")
-        XCTExpectFailure("Dusk roof is about 2.2:1 against the dusk meadow; see INVARIANTS.md")
         XCTAssertGreaterThanOrEqual(contrast(Valley.dusk.roof, Valley.dusk.meadow), 3, "dusk roofs")
     }
 

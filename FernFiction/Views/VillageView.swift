@@ -50,7 +50,7 @@ struct Valley {
     static let dusk = Valley(
         sky: Color(hex: 0x26364A), sun: Theme.marigold, ridgeFar: Color(hex: 0x3B5566), ridgeMid: Theme.pine,
         meadow: Color(hex: 0x18211C), contour: Color(hex: 0x26332C), tree: Color(hex: 0x2F4A3A), trail: Theme.marigold,
-        wall: Color(hex: 0x3A4A42), roof: Color(hex: 0x8A3F2C), window: Theme.marigold, door: Theme.charcoal, title: Theme.oat,
+        wall: Color(hex: 0x3A4A42), roof: Color(hex: 0xB04D35), window: Theme.marigold, door: Theme.charcoal, title: Theme.oat,
         sunY: 262)
 }
 

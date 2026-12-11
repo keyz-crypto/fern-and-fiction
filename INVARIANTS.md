@@ -83,7 +83,7 @@ rather than proved.
 | Neighbouring backdrop bands differ by at least 1.2:1 (5dfedf3, where the dusk ridges merged) | Closest pair: the dusk far and mid ridges, at 1.23:1 | `testBackdropBandsStayDistinct` |
 | The trail reaches 3:1 against the meadow | Day 3.4:1, dusk 7.5:1 | `testTrailShowsOnTheMeadow` |
 | The sun shows above the far ridge: at least 25% of it at dusk, and at least a peek by day (8c1bb3e) | Checked at all 15 device widths | `testSunShowsAboveTheRidge` |
-| Roofs reach 3:1 against the meadow (WCAG 1.4.11) | **Open counterexample:** the dusk roof `#8A3F2C` is 2.2:1. `#B04D35` would reach 3:1. | `testRoofsMeetNonTextContrast` (expected failure) |
+| Roofs reach 3:1 against the meadow (WCAG 1.4.11) | Day 3.4:1. Dusk 3.1:1 since the roof moved from `#8A3F2C` (2.2:1) to `#B04D35` | `testRoofsMeetNonTextContrast` |
 
 ## Counterexamples found, and what happened to them
 
@@ -104,7 +104,7 @@ rather than proved.
 6. **Larger text lifted each house off the end of its side path.** Markers were centred on a point, so a
    taller board pushed the house up. This was found by reasoning while writing T3, not by a test run. Fixed:
    markers are now anchored by their top edge.
-7. **Dusk roofs are 2.2:1 against the meadow.** Left open: changing it changes the approved look.
+7. **Dusk roofs were 2.2:1 against the meadow,** below the 3:1 that WCAG 1.4.11 asks for graphics. Fixed: the dusk roof is now `#B04D35`, 3.1:1.
 
 Not covered by these tests:
 - **Poster text and SwiftUI's text size:** poster text (`PosterFont`) is scaled by UIKit's app-wide text size,

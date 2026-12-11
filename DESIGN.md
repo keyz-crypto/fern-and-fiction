@@ -22,7 +22,7 @@ colors:
   ridge-far-dusk: "#3B5566"
   sky-dusk: "#26364A"
   wall-dusk: "#3A4A42"
-  roof-dusk: "#8A3F2C"
+  roof-dusk: "#B04D35"
 typography:
   display:
     fontFamily: "Big Shoulders Display, SF Pro Compressed Black"
