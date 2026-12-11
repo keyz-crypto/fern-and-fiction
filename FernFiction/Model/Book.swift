@@ -19,27 +19,11 @@ enum Genre: String, Codable, CaseIterable, Identifiable {
         case .youngAdult: "Young Adult"
         }
     }
-
-    var symbol: String {
-        switch self {
-        case .romance: "heart"
-        case .romantasy: "sparkles"
-        case .fantasy: "wand.and.stars"
-        case .mystery: "magnifyingglass"
-        case .sciFi: "moon.stars"
-        case .literary: "text.book.closed"
-        case .horror: "moon.haze"
-        case .historical: "building.columns"
-        case .youngAdult: "figure.walk"
-        }
-    }
 }
 
 /// How steamy a book is. `nil` on a book means nobody has reviewed it yet, which is never the same as `.noSpice`.
-enum SpiceLevel: Int, Codable, CaseIterable, Comparable {
+enum SpiceLevel: Int, Codable, CaseIterable {
     case noSpice = 0, mild, moderate, high, explicit
-
-    static func < (a: SpiceLevel, b: SpiceLevel) -> Bool { a.rawValue < b.rawValue }
 
     var name: String {
         switch self {

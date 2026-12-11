@@ -2,15 +2,29 @@ import Foundation
 import Observation
 
 /// The books the app knows about. Today: a small bundled sample. Phase 3 replaces this with the Supabase catalog.
+///
+/// A catalog never changes after it loads, so its sorted views are built once here: the village asks every
+/// cottage for its books on each redraw, and Browse searches on every keystroke.
 @Observable
 final class Catalog {
-    private(set) var books: [Book] = []
+    let books: [Book]
     private(set) var loadError: String?
     let isSample: Bool
+
+    /// Every book by title. Swift's sort is stable, so books with the same title keep their catalog order.
+    private let byTitle: [Book]
+    /// Each genre's books, by title (grouping keeps `byTitle`'s order).
+    private let byGenre: [Genre: [Book]]
+    /// Title and author with case and accents folded away, in `byTitle`'s order.
+    private let searchKeys: [(title: String, author: String)]
 
     init(books: [Book], isSample: Bool) {
         self.books = books
         self.isSample = isSample
+        let sorted = books.sorted { $0.title < $1.title }
+        byTitle = sorted
+        byGenre = Dictionary(grouping: sorted, by: \.genre)
+        searchKeys = sorted.map { (Catalog.searchKey($0.title), Catalog.searchKey($0.author)) }
     }
 
     static func sample(bundle: Bundle = .main) -> Catalog {
@@ -32,18 +46,23 @@ final class Catalog {
         try JSONDecoder().decode([Book].self, from: data)
     }
 
+    /// Text folded for matching: case- and accent-insensitive, so "bronte" finds "Brontë".
+    static func searchKey(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
     func books(in genre: Genre) -> [Book] {
-        books.filter { $0.genre == genre }.sorted { $0.title < $1.title }
+        byGenre[genre] ?? []
     }
 
     /// Case- and accent-insensitive match on title or author. An empty query returns everything, by title.
     func search(_ query: String) -> [Book] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let all = books.sorted { $0.title < $1.title }
-        guard !q.isEmpty else { return all }
-        return all.filter {
-            $0.title.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-                || $0.author.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        let q = Catalog.searchKey(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !q.isEmpty else { return byTitle }
+        var found: [Book] = []
+        for (book, key) in zip(byTitle, searchKeys) where key.title.contains(q) || key.author.contains(q) {
+            found.append(book)
         }
+        return found
     }
 }

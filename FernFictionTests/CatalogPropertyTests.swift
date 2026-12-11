@@ -1,0 +1,158 @@
+import XCTest
+@testable import FernFiction
+
+/// The catalog as it was first written: filter and sort on every call. Slow but obviously right,
+/// so it is the reference the indexed `Catalog` must agree with.
+struct ReferenceCatalog {
+    let books: [Book]
+
+    func books(in genre: Genre) -> [Book] {
+        books.filter { $0.genre == genre }.sorted { $0.title < $1.title }
+    }
+
+    func search(_ query: String) -> [Book] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let all = books.sorted { $0.title < $1.title }
+        guard !q.isEmpty else { return all }
+        return all.filter {
+            $0.title.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                || $0.author.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+}
+
+private func ids(_ books: [Book]) -> [String] { books.map(\.id) }
+
+final class CatalogPropertyTests: XCTestCase {
+
+    // MARK: Honest data (the SpiceLevel.none / Optional mix-up fixed before the first commit)
+
+    /// Unreviewed is never shown as "none", and reviewed is never shown as unreviewed.
+    func testUnreviewedAndReviewedLabelsNeverMeet() {
+        forAll("spice and warning labels", { rng, size in Gen.book(id: "x", size: size, &rng) }) { book in
+            switch book.spice {
+            case nil where book.spiceLabel != Book.notReviewed:
+                return "unreviewed spice reads \"\(book.spiceLabel)\""
+            case let level? where book.spiceLabel != level.name || book.spiceLabel == Book.notReviewed:
+                return "reviewed spice \(level) reads \"\(book.spiceLabel)\""
+            default: break
+            }
+            guard let list = book.warnings else {
+                return book.warningsLabel == Book.notReviewed ? nil : "unreviewed warnings read \"\(book.warningsLabel)\""
+            }
+            if list.isEmpty { return book.warningsLabel == "None noted" ? nil : "clear warnings read \"\(book.warningsLabel)\"" }
+            return book.warningsLabel == Book.notReviewed ? "reviewed warnings read as unreviewed" : nil
+        }
+        // And the two states can never share a label.
+        XCTAssertFalse(SpiceLevel.allCases.map(\.name).contains(Book.notReviewed))
+    }
+
+    /// Saving and loading a book changes nothing; in particular a missing spice level stays missing
+    /// instead of turning into "no spice" (rawValue 0).
+    func testJSONRoundTripKeepsEveryField() {
+        forAll("JSON round trip", { rng, size in Gen.books(size: size, &rng) }) { books in
+            guard let data = try? JSONEncoder().encode(books),
+                  let back = try? Catalog.decode(data) else { return "could not encode or decode" }
+            return back == books ? nil : "decoded books differ from the originals"
+        }
+    }
+
+    // MARK: Cottages
+
+    /// Every book lives in exactly one cottage, and each cottage lists its books by title.
+    func testCottagesPartitionTheCatalog() {
+        forAll("cottage partition", { rng, size in Gen.books(size: size, &rng) }) { books in
+            let catalog = Catalog(books: books, isSample: false)
+            var seen: [String] = []
+            for genre in Genre.allCases {
+                let shelf = catalog.books(in: genre)
+                if shelf.contains(where: { $0.genre != genre }) { return "\(genre) shelf holds another genre" }
+                if zip(shelf, shelf.dropFirst()).contains(where: { $0.title > $1.title }) { return "\(genre) shelf is out of order" }
+                seen += ids(shelf)
+            }
+            return seen.sorted() == ids(books).sorted() ? nil : "cottages lose or duplicate books"
+        }
+    }
+
+    // MARK: Search
+
+    func testSearchReturnsSortedSubsetAndBlankReturnsAll() {
+        forAll("search shape", { rng, size in
+            (Gen.books(size: size, &rng), Gen.text(maxLength: 4, &rng))
+        }) { books, query in
+            let catalog = Catalog(books: books, isSample: false)
+            let found = catalog.search(query)
+            if !Set(ids(found)).isSubset(of: ids(books)) { return "search invented a book" }
+            if Set(ids(found)).count != found.count { return "search repeated a book" }
+            if zip(found, found.dropFirst()).contains(where: { $0.title > $1.title }) { return "results out of title order" }
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && found.count != books.count {
+                return "a blank query hid books"
+            }
+            return nil
+        }
+    }
+
+    /// Any piece of a title or author finds its book, whatever its case or accents.
+    func testAnyPieceOfTitleOrAuthorFindsTheBook() {
+        forAll("search finds its book", { rng, size in
+            let books = Gen.books(size: size, &rng) + [Gen.book(id: "target", size: size, &rng)]
+            return (books, Gen.queryFinding(books.last!, &rng))
+        }) { books, query in
+            Catalog(books: books, isSample: false).search(query).contains { $0.id == "target" }
+                ? nil : "query \"\(query)\" missed its book"
+        }
+    }
+
+    /// Typing more never finds more: if q1 is inside q2, q2's results are a subset of q1's.
+    func testLongerQueriesNarrowResults() {
+        forAll("search narrows", { rng, size in
+            let short = Gen.text(maxLength: 2, &rng)
+            return (Gen.books(size: size, &rng), short, Gen.text(maxLength: 2, &rng) + short + Gen.text(maxLength: 2, &rng))
+        }) { books, short, long in
+            let catalog = Catalog(books: books, isSample: false)
+            // A blank short query returns everything, so it trivially holds; skip it to test something.
+            if short.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
+            return Set(ids(catalog.search(long))).isSubset(of: ids(catalog.search(short)))
+                ? nil : "\"\(long)\" found books that \"\(short)\" did not"
+        }
+    }
+
+    // MARK: The fast catalog equals the reference
+
+    func testIndexedCatalogMatchesReference() {
+        forAll("indexed equals reference", cases: 1500, { rng, size in
+            let books = Gen.books(size: size, &rng)
+            let query = Gen.bool(&rng) && !books.isEmpty
+                ? Gen.queryFinding(books.randomElement(using: &rng)!, &rng)
+                : Gen.text(maxLength: 4, &rng)
+            return (books, query)
+        }) { books, query in
+            let fast = Catalog(books: books, isSample: false), slow = ReferenceCatalog(books: books)
+            for genre in Genre.allCases where ids(fast.books(in: genre)) != ids(slow.books(in: genre)) {
+                return "books(in: \(genre)) differs: \(ids(fast.books(in: genre))) vs \(ids(slow.books(in: genre)))"
+            }
+            let a = ids(fast.search(query)), b = ids(slow.search(query))
+            return a == b ? nil : "search(\"\(query)\") differs: indexed \(a), reference \(b)"
+        }
+    }
+
+    // MARK: The bundled sample
+
+    func testSampleDataIsWellFormed() {
+        let catalog = Catalog.sample(bundle: Bundle(for: Catalog.self))
+        let thisYear = Calendar.current.component(.year, from: Date())
+        for book in catalog.books {
+            XCTAssertEqual(book.title, book.title.trimmingCharacters(in: .whitespacesAndNewlines), book.id)
+            XCTAssertFalse(book.title.isEmpty || book.author.isEmpty, book.id)
+            XCTAssertTrue((1...thisYear).contains(book.year), "\(book.id) year \(book.year)")
+            if let isbn = book.isbn13 { XCTAssertTrue(isValidISBN13(isbn), "\(book.id) ISBN \(isbn)") }
+        }
+    }
+}
+
+/// ISBN-13 check digit: weights 1,3,1,3,... over all 13 digits sum to a multiple of 10.
+func isValidISBN13(_ s: String) -> Bool {
+    let digits = s.compactMap(\.wholeNumberValue)
+    guard digits.count == 13, s.count == 13 else { return false }
+    return digits.enumerated().reduce(0) { $0 + $1.element * ($1.offset.isMultiple(of: 2) ? 1 : 3) } % 10 == 0
+}

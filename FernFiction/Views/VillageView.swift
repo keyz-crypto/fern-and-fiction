@@ -108,6 +108,47 @@ struct TrailLayout {
         }
     }
 
+    // MARK: Cottage markers
+    // A marker is a house with its signboard hanging below. It is anchored by its top-left corner, so when
+    // larger text makes the signboard taller the board grows downward and the house stays on its map point
+    // (centring it, as before, moved the house up and away from the end of its side path).
+
+    static let markerWidth: CGFloat = 168
+    static let houseSize = CGSize(width: 72, height: 62)
+    /// The gap between the marker's outer edge and its house.
+    static let houseInset: CGFloat = 34
+    static let houseToBoard: CGFloat = 6
+    static let postHeight: CGFloat = 12
+    /// How far the "you are here" pin rises above the house.
+    static let pinRise: CGFloat = 36
+    static let edgeMargin: CGFloat = 12
+
+    /// Top-left corner of cottage i's marker. The clamp keeps it on screen; it never engages at 304 pt and wider.
+    func markerOrigin(_ i: Int) -> CGPoint {
+        let h = house(i)
+        let fromHouse = TrailLayout.houseInset + TrailLayout.houseSize.width / 2
+        let left = isLeft(i) ? h.x - fromHouse : h.x + fromHouse - TrailLayout.markerWidth
+        let x = min(max(left, TrailLayout.edgeMargin), width - TrailLayout.edgeMargin - TrailLayout.markerWidth)
+        return CGPoint(x: x, y: h.y - 34)
+    }
+
+    /// Where cottage i's house is drawn.
+    func houseRect(_ i: Int) -> CGRect {
+        let o = markerOrigin(i)
+        let x = isLeft(i) ? o.x + TrailLayout.houseInset
+                          : o.x + TrailLayout.markerWidth - TrailLayout.houseInset - TrailLayout.houseSize.width
+        return CGRect(origin: CGPoint(x: x, y: o.y), size: TrailLayout.houseSize)
+    }
+
+    /// Where cottage i's signboard is drawn, given the board's measured size (it depends on the text size).
+    /// The board hangs on the marker's outer edge.
+    func boardRect(_ i: Int, size: CGSize) -> CGRect {
+        let o = markerOrigin(i)
+        let w = min(size.width, TrailLayout.markerWidth)
+        let x = isLeft(i) ? o.x : o.x + TrailLayout.markerWidth - w
+        return CGRect(x: x, y: o.y + TrailLayout.houseSize.height + TrailLayout.houseToBoard, width: w, height: size.height)
+    }
+
     /// Short side paths from the main trail to each cottage door.
     var spurs: Path {
         Path { p in
@@ -158,7 +199,8 @@ struct TrailMapView: View {
                             CottageMarker(genre: genre, count: catalog.books(in: genre).count, valley: valley,
                                           isHere: genre == here, leftSide: layout.isLeft(i)) { open(genre) }
                                 .id("cottage-\(i)")
-                                .position(markerCentre(layout, i))
+                                .padding(.leading, layout.markerOrigin(i).x)
+                                .padding(.top, layout.markerOrigin(i).y)
                         }
 
                         TrailEndSign(valley: valley, isSample: catalog.isSample)
@@ -185,21 +227,19 @@ struct TrailMapView: View {
             }
         }
     }
-
-    /// The marker is house above signpost, 168 wide; place it so the house sits on its map point,
-    /// with the signpost hanging toward the outer edge, away from the trail.
-    private func markerCentre(_ layout: TrailLayout, _ i: Int) -> CGPoint {
-        let h = layout.house(i)
-        let x = h.x + (layout.isLeft(i) ? 14 : -14)
-        let half = CottageMarker.width / 2 + 12
-        return CGPoint(x: min(max(x, half), layout.width - half), y: h.y + 34)
-    }
 }
 
 /// Sky, sun, ridges, meadow, contour lines and pine stands: flat silkscreen layers, drawn once.
 struct ValleyBackdrop: View {
     let layout: TrailLayout
     let valley: Valley
+
+    static let skyHeight: CGFloat = 460
+    static let sunX: CGFloat = 0.82
+    static let sunRadius: CGFloat = 46
+    /// Ridge outlines as (fraction of width, y) points.
+    static let farRidge: [(CGFloat, CGFloat)] = [(0, 314), (0.14, 276), (0.3, 304), (0.47, 258), (0.63, 292), (0.8, 266), (1, 306)]
+    static let midRidge: [(CGFloat, CGFloat)] = [(0, 352), (0.18, 320), (0.36, 348), (0.55, 322), (0.74, 356), (0.9, 330), (1, 346)]
 
     var body: some View {
         Canvas { ctx, size in
@@ -213,12 +253,11 @@ struct ValleyBackdrop: View {
                 }
             }
 
-            ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: 460)), with: .color(valley.sky))
-            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.82 - 46, y: valley.sunY - 46, width: 92, height: 92)), with: .color(valley.sun))
-            ctx.fill(ridge([(0, 314), (0.14, 276), (0.3, 304), (0.47, 258), (0.63, 292), (0.8, 266), (1, 306)], bottom: 460),
-                     with: .color(valley.ridgeFar))
-            ctx.fill(ridge([(0, 352), (0.18, 320), (0.36, 348), (0.55, 322), (0.74, 356), (0.9, 330), (1, 346)], bottom: 460),
-                     with: .color(valley.ridgeMid))
+            let r = Self.sunRadius
+            ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: Self.skyHeight)), with: .color(valley.sky))
+            ctx.fill(Path(ellipseIn: CGRect(x: w * Self.sunX - r, y: valley.sunY - r, width: 2 * r, height: 2 * r)), with: .color(valley.sun))
+            ctx.fill(ridge(Self.farRidge, bottom: Self.skyHeight), with: .color(valley.ridgeFar))
+            ctx.fill(ridge(Self.midRidge, bottom: Self.skyHeight), with: .color(valley.ridgeMid))
 
             // The meadow's top edge is the near hill line.
             var meadow = Path()
@@ -295,8 +334,6 @@ struct PosterHeader: View {
 
 /// One genre cottage: a house with its signpost underneath. The whole marker is one button.
 struct CottageMarker: View {
-    static let width: CGFloat = 168
-
     let genre: Genre
     let count: Int
     let valley: Valley
@@ -309,41 +346,51 @@ struct CottageMarker: View {
             VStack(alignment: leftSide ? .leading : .trailing, spacing: 6) {
                 ZStack(alignment: .top) {
                     House(valley: valley)
-                        .frame(width: 72, height: 62)
+                        .frame(width: TrailLayout.houseSize.width, height: TrailLayout.houseSize.height)
                     if isHere {
-                        HerePin().offset(y: -36)
+                        HerePin().offset(y: -TrailLayout.pinRise)
                     }
                 }
-                .padding(leftSide ? .leading : .trailing, 34)
+                .padding(leftSide ? .leading : .trailing, TrailLayout.houseInset)
 
                 VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    BlazeView(blaze: genre.blaze, size: 26, plated: false)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(genre.name)
-                            .font(.poster(22, relativeTo: .headline))
-                            .foregroundStyle(Theme.charcoal)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        Text(count == 1 ? "1 book" : "\(count) books")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Theme.charcoal.opacity(0.75))
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .frame(minHeight: 44)
-                .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
-                    Rectangle().fill(valley.title).frame(width: 4, height: 12)
+                    Signboard(genre: genre, count: count)
+                    Rectangle().fill(valley.title).frame(width: 4, height: TrailLayout.postHeight)
                 }
             }
-            .frame(width: CottageMarker.width, alignment: leftSide ? .leading : .trailing)
+            .frame(width: TrailLayout.markerWidth, alignment: leftSide ? .leading : .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(MarkerPress())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(genre.name) cottage, \(count == 1 ? "1 book" : "\(count) books")\(isHere ? ", you are here" : "")")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// The oat board on a cottage's post: the trail's blaze, its name in the poster face, and its book count.
+struct Signboard: View {
+    let genre: Genre
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            BlazeView(blaze: genre.blaze, size: 26, plated: false)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(genre.name)
+                    .font(.poster(22, relativeTo: .headline))
+                    .foregroundStyle(Theme.charcoal)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(count == 1 ? "1 book" : "\(count) books")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.charcoal.opacity(0.75))
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(minHeight: 44)
+        .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
     }
 }
 
