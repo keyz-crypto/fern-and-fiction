@@ -336,7 +336,7 @@ struct CottageMarker: View {
                 .padding(.vertical, 7)
                 .frame(minHeight: 44)
                 .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
-                    Rectangle().fill(Theme.charcoal).frame(width: 4, height: 12)
+                    Rectangle().fill(valley.title).frame(width: 4, height: 12)
                 }
             }
             .frame(width: CottageMarker.width, alignment: leftSide ? .leading : .trailing)
