@@ -107,7 +107,7 @@ rather than proved.
    taller board pushed the house up. This was found by reasoning while writing T3, not by a test run. Fixed:
    markers are now anchored by their top edge.
 7. **Dusk roofs were 2.2:1 against the meadow,** below the 3:1 that WCAG 1.4.11 asks for graphics. Fixed: the dusk roof is now `#B04D35`, 3.1:1.
-8. **Titles sorted with `<` came out in different orders for a whole catalog and for one genre.** A property run (seed 18074685152488408609) found Swift's string comparison inconsistent on titles mixing accents, ß and ligatures, so a cottage could list its books out of order. Fixed: titles sort in reader order (`Catalog.readerOrder`, Finder-style `localizedStandardCompare`, ties by id), checked by `testReaderOrderIsAStrictTotalOrder` and `testShelvesComeOutInReaderOrder`.
+8. **Titles sorted with `<` came out in different orders for a whole catalog and for one genre.** A property run (seed 18074685152488408609) found Swift's string comparison inconsistent on titles mixing accents, ß and ligatures, so a cottage could list its books out of order. Finder-style `localizedStandardCompare` failed the same check (on ẞ, İ and ı). Fixed: titles sort by `ReaderSortKey`, the folded title, then the exact title, then the id, compared code point by code point, which is a strict total order by construction. Checked by `testReaderOrderIsAStrictTotalOrder` and `testShelvesComeOutInReaderOrder`.
 
 Not covered by these tests:
 - **Poster text and SwiftUI's text size:** poster text (`PosterFont`) is scaled by UIKit's app-wide text size,

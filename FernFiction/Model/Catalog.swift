@@ -5,6 +5,29 @@ import Observation
 ///
 /// A catalog never changes after it loads, so its sorted views are built once here: the village asks every
 /// cottage for its books on each redraw, and Browse searches on every keystroke.
+/// The key books sort by: the folded title, then the exact title, then the id, each compared code point by
+/// code point. Comparing plain numbers is a strict total order by construction.
+///
+/// Property runs found that neither `<` on titles nor `localizedStandardCompare` is consistent on titles that
+/// mix accents, ẞ, dotted and dotless i and ligatures: a whole catalog and one genre's share of it came out
+/// in different orders, so a cottage could list its books out of order.
+struct ReaderSortKey: Comparable {
+    private let folded: [UInt32], exact: [UInt32], id: [UInt32]
+
+    init(_ book: Book) {
+        func points(_ s: String) -> [UInt32] { s.unicodeScalars.map(\.value) }
+        folded = points(Catalog.searchKey(book.title))
+        exact = points(book.title)
+        id = points(book.id)
+    }
+
+    static func < (l: Self, r: Self) -> Bool {
+        if l.folded != r.folded { return l.folded.lexicographicallyPrecedes(r.folded) }
+        if l.exact != r.exact { return l.exact.lexicographicallyPrecedes(r.exact) }
+        return l.id.lexicographicallyPrecedes(r.id)
+    }
+}
+
 @Observable
 final class Catalog {
     let books: [Book]
@@ -21,25 +44,14 @@ final class Catalog {
     init(books: [Book], isSample: Bool) {
         self.books = books
         self.isSample = isSample
-        let sorted = books.sorted(by: Catalog.readerOrder)
+        let sorted = books.map { (ReaderSortKey($0), $0) }.sorted { $0.0 < $1.0 }.map(\.1)
         byTitle = sorted
         byGenre = Dictionary(grouping: sorted, by: \.genre)
         searchKeys = sorted.map { (Catalog.searchKey($0.title), Catalog.searchKey($0.author)) }
     }
 
-    /// Reader order for titles: the way Finder sorts names, so case and accents don't split "the" from "The"
-    /// and "Book 2" comes before "Book 10". Ties fall back to the catalog id, so the order is total.
-    ///
-    /// Not `<` on the titles: a property run found that Swift's string comparison sorted a whole catalog and
-    /// one genre's share of it in different orders when titles mixed accents, ß and ligatures, so a cottage
-    /// could list its books out of order.
-    static func readerOrder(_ a: Book, _ b: Book) -> Bool {
-        switch a.title.localizedStandardCompare(b.title) {
-        case .orderedAscending: return true
-        case .orderedDescending: return false
-        case .orderedSame: return a.id < b.id
-        }
-    }
+    /// Reader order for titles: case and accents folded away, so "the" sits beside "The" and "é" beside "e".
+    static func readerOrder(_ a: Book, _ b: Book) -> Bool { ReaderSortKey(a) < ReaderSortKey(b) }
 
     static func sample(bundle: Bundle = .main) -> Catalog {
         guard let url = bundle.url(forResource: "sample-catalog", withExtension: "json") else {

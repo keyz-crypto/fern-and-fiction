@@ -123,7 +123,7 @@ final class CatalogPropertyTests: XCTestCase {
     /// `<` on titles failed this (counterexample 8 in INVARIANTS.md); `readerOrder` must not.
     func testReaderOrderIsAStrictTotalOrder() {
         forAll("reader order is a strict total order", cases: 800, { rng, size in
-            let pool = Gen.books(size: max(size, 3), &rng)
+            let pool = Gen.books(size: size, &rng) + (0..<3).map { Gen.book(id: "extra\($0)", size: size, &rng) }
             return (pool.randomElement(using: &rng)!, pool.randomElement(using: &rng)!, pool.randomElement(using: &rng)!)
         }) { a, b, c in
             let less = Catalog.readerOrder
