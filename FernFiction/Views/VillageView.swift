@@ -213,9 +213,11 @@ struct TrailMapView: View {
                         ForEach(Array(Genre.allCases.enumerated()), id: \.element) { i, genre in
                             CottageMarker(genre: genre, count: catalog.books(in: genre).count, valley: valley,
                                           isHere: genre == here, leftSide: layout.isLeft(i)) { open(genre) }
+                                // Alignment guides place the marker without growing its frame, so scrolling to
+                                // "cottage-i" centres the marker itself (padding made the frame start at the top).
+                                .alignmentGuide(.leading) { _ in -layout.markerOrigin(i).x }
+                                .alignmentGuide(.top) { _ in -layout.markerOrigin(i).y }
                                 .id("cottage-\(i)")
-                                .padding(.leading, layout.markerOrigin(i).x)
-                                .padding(.top, layout.markerOrigin(i).y)
                         }
 
                         TrailEndSign(valley: valley, isSample: catalog.isSample)
