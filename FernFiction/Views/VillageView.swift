@@ -6,7 +6,8 @@ struct VillageView: View {
     @Binding var path: [Route]
     @AppStorage("villageMode") private var mode: Mode = .wander
     @AppStorage("lastCottage") private var lastCottage: String = ""
-    var scrollToEnd = false
+    /// Screenshot hook: an anchor to scroll the map to at launch ("trail-end" or "cottage-3").
+    var scrollTarget: String? = nil
 
     enum Mode: String, CaseIterable { case wander = "Wander", list = "List" }
 
@@ -14,7 +15,7 @@ struct VillageView: View {
         Group {
             switch mode {
             case .wander:
-                TrailMapView(catalog: catalog, here: Genre(rawValue: lastCottage), scrollToEnd: scrollToEnd) { path.append(.cottage($0)) }
+                TrailMapView(catalog: catalog, here: Genre(rawValue: lastCottage), scrollTarget: scrollTarget) { path.append(.cottage($0)) }
             case .list:
                 TrailIndexView(catalog: catalog, here: Genre(rawValue: lastCottage))
             }
@@ -47,10 +48,10 @@ struct Valley {
         sunY: 300)
 
     static let dusk = Valley(
-        sky: Color(hex: 0x26364A), sun: Theme.marigold, ridgeFar: Color(hex: 0x1D2B38), ridgeMid: Color(hex: 0x1F3128),
+        sky: Color(hex: 0x26364A), sun: Theme.marigold, ridgeFar: Color(hex: 0x3B5566), ridgeMid: Theme.pine,
         meadow: Color(hex: 0x18211C), contour: Color(hex: 0x26332C), tree: Color(hex: 0x2F4A3A), trail: Theme.marigold,
         wall: Color(hex: 0x3A4A42), roof: Color(hex: 0x8A3F2C), window: Theme.marigold, door: Theme.charcoal, title: Theme.oat,
-        sunY: 352)
+        sunY: 322)
 }
 
 /// Where everything sits on the map, worked out from the screen width.
@@ -95,7 +96,9 @@ struct TrailLayout {
             for i in Genre.allCases.indices {
                 let j = junction(i)
                 let hold = CGPoint(x: j.x, y: j.y + 100)
-                p.addLine(to: hold)
+                let drift: CGFloat = isLeft(i) ? 7 : -7
+                p.addCurve(to: hold, control1: CGPoint(x: j.x + drift, y: j.y + 34),
+                           control2: CGPoint(x: j.x - drift, y: j.y + 66))
                 let next = i + 1 < Genre.allCases.count ? junction(i + 1) : trailEnd
                 p.addCurve(to: next, control1: CGPoint(x: hold.x, y: hold.y + 50),
                            control2: CGPoint(x: next.x, y: next.y - 50))
@@ -107,8 +110,9 @@ struct TrailLayout {
     var spurs: Path {
         Path { p in
             for i in Genre.allCases.indices {
-                p.move(to: junction(i))
-                p.addLine(to: door(i))
+                let j = junction(i), d = door(i)
+                p.move(to: CGPoint(x: j.x, y: j.y - 30))
+                p.addQuadCurve(to: d, control: CGPoint(x: j.x, y: d.y))
             }
         }
     }
@@ -117,7 +121,7 @@ struct TrailLayout {
 struct TrailMapView: View {
     let catalog: Catalog
     let here: Genre?
-    var scrollToEnd = false
+    var scrollTarget: String? = nil
     let open: (Genre) -> Void
 
     @Environment(\.colorScheme) private var scheme
@@ -141,7 +145,7 @@ struct TrailMapView: View {
                         .foregroundStyle(valley.trail)
                         .accessibilityHidden(true)
 
-                        PosterHeader(valley: valley)
+                        PosterHeader(valley: valley, isSample: catalog.isSample)
                             .padding(.horizontal, 20)
                             .padding(.top, 28)
 
@@ -149,6 +153,7 @@ struct TrailMapView: View {
                             CottageMarker(genre: genre, count: catalog.books(in: genre).count, valley: valley,
                                           isHere: genre == here, leftSide: layout.isLeft(i)) { open(genre) }
                                 .position(markerCentre(layout, i))
+                                .id("cottage-\(i)")
                         }
 
                         TrailEndSign(valley: valley)
@@ -165,7 +170,7 @@ struct TrailMapView: View {
                     if reduceMotion { drawn = 1 } else {
                         withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.8)) { drawn = 1 }
                     }
-                    if scrollToEnd { proxy.scrollTo("trail-end", anchor: .bottom) }
+                    if let scrollTarget { proxy.scrollTo(scrollTarget, anchor: scrollTarget == "trail-end" ? .bottom : .center) }
                 }
             }
         }
@@ -177,7 +182,7 @@ struct TrailMapView: View {
         let h = layout.house(i)
         let x = h.x + (layout.isLeft(i) ? 14 : -14)
         let half = CottageMarker.width / 2 + 12
-        return CGPoint(x: min(max(x, half), layout.width - half), y: h.y + 28)
+        return CGPoint(x: min(max(x, half), layout.width - half), y: h.y + 34)
     }
 }
 
@@ -262,6 +267,7 @@ struct ValleyBackdrop: View {
 /// The poster header set into the sky.
 struct PosterHeader: View {
     let valley: Valley
+    let isSample: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -273,6 +279,11 @@ struct PosterHeader: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(valley.title.opacity(0.85))
                 .frame(maxWidth: 250, alignment: .leading)
+            if isSample {
+                Text("Sample shelf while the catalog is built.")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(valley.title.opacity(0.85))
+            }
         }
         .padding(.top, 96)
     }
@@ -301,8 +312,9 @@ struct CottageMarker: View {
                 }
                 .padding(leftSide ? .leading : .trailing, 34)
 
+                VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    BlazeView(blaze: genre.blaze, size: 26)
+                    BlazeView(blaze: genre.blaze, size: 26, plated: false)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(genre.name)
                             .font(.poster(22, relativeTo: .headline))
@@ -317,8 +329,9 @@ struct CottageMarker: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .frame(minHeight: 44)
-                .background(Theme.oat, in: RoundedRectangle(cornerRadius: 6))
-                .shadow(color: Theme.charcoal.opacity(0.25), radius: 3, x: 0, y: 2)
+                .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
+                    Rectangle().fill(Theme.charcoal).frame(width: 4, height: 12)
+                }
             }
             .frame(width: CottageMarker.width, alignment: leftSide ? .leading : .trailing)
             .contentShape(Rectangle())
@@ -375,7 +388,6 @@ struct HerePin: View {
                 .frame(width: 12, height: 9)
                 .offset(y: -2)
         }
-        .shadow(color: Theme.charcoal.opacity(0.3), radius: 2, x: 0, y: 1)
         .accessibilityHidden(true)
     }
 }
@@ -390,7 +402,7 @@ struct TrailEndSign: View {
             .foregroundStyle(Theme.charcoal)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Theme.oat, in: RoundedRectangle(cornerRadius: 6))
+            .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
             .frame(maxWidth: 260)
     }
 }
@@ -403,6 +415,12 @@ struct TrailIndexView: View {
 
     var body: some View {
         List {
+            Text("Fern & Fiction")
+                .font(.poster(44))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 0, trailing: 4))
             if catalog.isSample {
                 SampleBanner()
             }

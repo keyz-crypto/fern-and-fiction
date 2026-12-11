@@ -15,7 +15,8 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack(path: $villagePath) {
-                VillageView(catalog: catalog, path: $villagePath, scrollToEnd: screen == "village-end")
+                VillageView(catalog: catalog, path: $villagePath,
+                            scrollTarget: ["village-end": "trail-end", "village-mid": "cottage-3"][screen])
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .cottage(let genre): CottageView(genre: genre, books: catalog.books(in: genre))
@@ -48,7 +49,7 @@ struct RootView: View {
         case "book":
             if let book = catalog.books(in: .fantasy).first { villagePath = [.cottage(.fantasy), .book(book)] }
         case "browse": tab = "browse"
-        case "village-end", "village": UserDefaults.standard.set("Wander", forKey: "villageMode")
+        case "village-end", "village-mid", "village": UserDefaults.standard.set("Wander", forKey: "villageMode")
         default: break
         }
     }
@@ -95,6 +96,7 @@ struct CottageView: View {
         .background(Theme.ground)
         .navigationTitle(genre.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) } }
         .onAppear { lastCottage = genre.rawValue }
     }
 }
@@ -106,6 +108,9 @@ struct BrowseView: View {
     var body: some View {
         let results = catalog.search(query)
         List {
+            if catalog.isSample && query.isEmpty {
+                SampleBanner()
+            }
             ForEach(results) { book in
                 NavigationLink { BookDetailView(book: book) } label: {
                     HStack(spacing: 12) {
@@ -146,15 +151,18 @@ struct BookDetailView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        BlazeView(blaze: book.genre.blaze, size: 22)
-                        Text(book.genre.trailName).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.inkSoft)
-                    }
                     Text(book.title).font(.title2.bold()).foregroundStyle(Theme.ink)
                     Text("\(book.author) · first published \(String(book.year))")
                         .font(.subheadline).foregroundStyle(Theme.inkSoft)
                 }
                 .padding(.vertical, 4)
+                .listRowBackground(Theme.plate)
+                LabeledContent("Trail") {
+                    HStack(spacing: 8) {
+                        BlazeView(blaze: book.genre.blaze, size: 22)
+                        Text(book.genre.trailName)
+                    }
+                }
                 .listRowBackground(Theme.plate)
             }
             Section("Before you read") {

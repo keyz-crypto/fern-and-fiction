@@ -73,6 +73,7 @@ jobs:
             xcrun simctl ui "$SIM_UDID" appearance "$mode"
             shoot "village-$mode" -screen village
             shoot "village-end-$mode" -screen village-end
+            shoot "village-mid-$mode" -screen village-mid -lastCottage fantasy
             shoot "list-$mode" -screen list
             shoot "cottage-$mode" -screen cottage
             shoot "book-$mode" -screen book

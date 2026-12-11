@@ -114,11 +114,13 @@ extension Genre {
 struct BlazeView: View {
     let blaze: Blaze
     var size: CGFloat = 28
+    /// On its own oat plate (lists, dark grounds), or painted straight onto a signboard that is already oat.
+    var plated = true
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.14)
-            .fill(Theme.oat)
-            .overlay(mark.padding(size * 0.2))
+        RoundedRectangle(cornerRadius: size * 0.08)
+            .fill(plated ? Theme.oat : .clear)
+            .overlay(mark.padding(size * (plated ? 0.2 : 0.08)))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
