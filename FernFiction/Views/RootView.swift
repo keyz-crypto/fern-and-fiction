@@ -172,7 +172,7 @@ struct BookDetailView: View {
                     .listRowBackground(Theme.plate)
             }
             Section("Read, borrow or buy") {
-                Text("Links arrive with the real catalog (Phase 6).")
+                Text("Library, ebook and bookshop links are on the way.")
                     .foregroundStyle(Theme.inkSoft)
                     .listRowBackground(Theme.plate)
             }
@@ -188,7 +188,7 @@ struct LibraryView: View {
         ContentUnavailableView(
             "Your library",
             systemImage: "bookmark",
-            description: Text("Favorites, reading lists and reading status come with accounts (Phase 5). You'll still be able to browse as a guest.")
+            description: Text("Save favorites, build reading lists and track what you're reading once accounts open. Browsing will always work without one.")
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.ground)
@@ -202,7 +202,7 @@ struct ProfileView: View {
     var body: some View {
         List {
             Section {
-                Text("Sign in with Apple, Google or email arrives in Phase 5.")
+                Text("Sign in with Apple, Google or email is on the way.")
                     .foregroundStyle(Theme.inkSoft)
                     .listRowBackground(Theme.plate)
             }

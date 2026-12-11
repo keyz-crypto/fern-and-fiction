@@ -171,7 +171,12 @@ struct TrailMapView: View {
                     if reduceMotion { drawn = 1 } else {
                         withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.8)) { drawn = 1 }
                     }
-                    if let scrollTarget { proxy.scrollTo(scrollTarget, anchor: scrollTarget == "trail-end" ? .bottom : .center) }
+                    // One frame later, once the scroll view knows its height; otherwise .center lands as .top.
+                    if let scrollTarget {
+                        DispatchQueue.main.async {
+                            proxy.scrollTo(scrollTarget, anchor: scrollTarget == "trail-end" ? .bottom : .center)
+                        }
+                    }
                 }
             }
         }
