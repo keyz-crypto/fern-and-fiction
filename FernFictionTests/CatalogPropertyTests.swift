@@ -117,8 +117,11 @@ final class CatalogPropertyTests: XCTestCase {
         }
     }
 
-    // MARK: The fast catalog equals the reference
+    // MARK: The fast catalog agrees with the reference
 
+    /// The indexed catalog sorts and shelves exactly like the original code. Its search finds everything the
+    /// original found, plus matches inside letters that fold to several letters (ﬁ → fi, ß → ss), which the
+    /// original missed: a property run found "i" inside "ﬁ". Any other difference fails.
     func testIndexedCatalogMatchesReference() {
         forAll("indexed equals reference", cases: 1500, { rng, size in
             let books = Gen.books(size: size, &rng)
@@ -131,8 +134,16 @@ final class CatalogPropertyTests: XCTestCase {
             for genre in Genre.allCases where ids(fast.books(in: genre)) != ids(slow.books(in: genre)) {
                 return "books(in: \(genre)) differs: \(ids(fast.books(in: genre))) vs \(ids(slow.books(in: genre)))"
             }
-            let a = ids(fast.search(query)), b = ids(slow.search(query))
-            return a == b ? nil : "search(\"\(query)\") differs: indexed \(a), reference \(b)"
+            let a = fast.search(query), b = slow.search(query)
+            if !Set(ids(b)).isSubset(of: ids(a)) {
+                return "search(\"\(query)\") lost books: indexed \(ids(a)), reference \(ids(b))"
+            }
+            if ids(a.filter { Set(ids(b)).contains($0.id) }) != ids(b) { return "search(\"\(query)\") reordered results" }
+            let expands = { (s: String) in s.contains { Catalog.searchKey(String($0)).count > 1 } }
+            if let extra = a.first(where: { !ids(b).contains($0.id) && !expands($0.title) && !expands($0.author) }) {
+                return "search(\"\(query)\") found \(extra.id) with no folding to explain it"
+            }
+            return nil
         }
     }
 

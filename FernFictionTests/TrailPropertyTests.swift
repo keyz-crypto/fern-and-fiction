@@ -62,6 +62,14 @@ enum Widths {
     static func random(_ rng: inout SeededRandom) -> CGFloat { CGFloat(Double.random(in: 320...1366, using: &rng)) }
 }
 
+/// A layout at a random width and a random signboard height (standard text up to past the largest accessibility size).
+private func randomLayout(_ rng: inout SeededRandom) -> TrailLayout {
+    TrailLayout(width: Widths.random(&rng), boardHeight: CGFloat(Double.random(in: 40...260, using: &rng)))
+}
+
+/// SwiftUI stores path points in single precision, so geometry compares to a thousandth of a point.
+private let tolerance: CGFloat = 1e-3
+
 /// Half the trail's 4 pt stroke.
 private let strokeHalf: CGFloat = 2
 
@@ -70,34 +78,35 @@ private let strokeHalf: CGFloat = 2
 final class TrailGeometryTests: XCTestCase {
 
     /// The trail only ever runs downhill (y strictly increases along it), so it never doubles back
-    /// or loops. Proof sketch in INVARIANTS.md (needs spacing − hold ≥ the 50 pt handle: 196 − 126 = 70).
+    /// or loops. Proved in INVARIANTS.md; the proof needs spacing − hold ≥ the 50 pt curve handle.
     func testTrailOnlyRunsDownhill() {
-        forAll("trail runs downhill", cases: 200, { rng, _ in Widths.random(&rng) }) { width in
-            let pieces = subpaths(TrailLayout(width: width).trail).flatMap { $0 }
+        forAll("trail runs downhill", cases: 300, { rng, _ in randomLayout(&rng) }) { layout in
+            if layout.spacing - layout.hold < 56 { return "spacing − hold is \(layout.spacing - layout.hold)" }
+            let pieces = subpaths(layout.trail).flatMap { $0 }
             let ys = pieces.flatMap { $0.samples(64) }.map(\.y)
             for (k, (a, b)) in zip(ys, ys.dropFirst()).enumerated() where b < a - 1e-6 {
                 return "y goes back up at sample \(k): \(a) to \(b)"
             }
             return nil
         }
-        XCTAssertGreaterThanOrEqual(TrailLayout.spacing - 126, 50, "the downhill proof needs this margin")
     }
 
     /// No kinks, forks or hooks: wherever two curves meet, the trail keeps its direction.
     /// (The fixes in f8ad871 and 2772f98 removed cusps and hooks at the junctions.)
     func testTrailJointsAreSmooth() {
-        for width in Widths.devices {
-            let paths = subpaths(TrailLayout(width: width).trail)
+        var rng = SeededRandom(seed: Property.seed)
+        for width in Widths.devices + (0..<100).map({ _ in Widths.random(&rng) }) {
+            let paths = subpaths(TrailLayout(width: width, boardHeight: CGFloat(Double.random(in: 40...260, using: &rng))).trail)
             XCTAssertEqual(paths.count, 1, "the trail is one unbroken line at \(width)")
             for (k, (a, b)) in zip(paths[0], paths[0].dropFirst()).enumerated() {
-                XCTAssertLessThan(distance(a.p3, b.p0), 1e-9, "gap at joint \(k), width \(width)")
+                XCTAssertLessThan(distance(a.p3, b.p0), tolerance, "gap at joint \(k), width \(width)")
                 let out = CGPoint(x: a.p3.x - a.c2.x, y: a.p3.y - a.c2.y)
                 let into = CGPoint(x: b.c1.x - b.p0.x, y: b.c1.y - b.p0.y)
                 let lo = hypot(out.x, out.y), li = hypot(into.x, into.y)
                 XCTAssertGreaterThan(lo * li, 0, "zero-length handle at joint \(k), width \(width)")
                 let sine = (out.x * into.y - out.y * into.x) / (lo * li)
                 let cosine = (out.x * into.x + out.y * into.y) / (lo * li)
-                XCTAssertLessThan(abs(sine), 1e-9, "kink at joint \(k), width \(width)")
+                XCTAssertLessThan(abs(sine), 1e-5, "kink at joint \(k), width \(width)")
                 XCTAssertGreaterThan(cosine, 0, "the trail reverses at joint \(k), width \(width)")
             }
         }
@@ -105,8 +114,7 @@ final class TrailGeometryTests: XCTestCase {
 
     /// Each side path leaves from the trail itself, heads steadily toward its cottage, and ends at the door.
     func testSidePathsBranchFromTheTrailToTheirDoor() {
-        forAll("side paths", cases: 150, { rng, _ in Widths.random(&rng) }) { width in
-            let layout = TrailLayout(width: width)
+        forAll("side paths", cases: 200, { rng, _ in randomLayout(&rng) }) { layout in
             let trail = subpaths(layout.trail).flatMap { $0 }.flatMap { $0.samples(96) }
             let spurs = subpaths(layout.spurs)
             guard spurs.count == Genre.allCases.count else { return "\(spurs.count) side paths for \(Genre.allCases.count) cottages" }
@@ -114,10 +122,10 @@ final class TrailGeometryTests: XCTestCase {
                 let start = spur.first!.p0, end = spur.last!.p3, door = layout.door(i)
                 let gap = distance(start, toPolyline: trail)
                 if gap > 0.5 { return "side path \(i) starts \(gap) pt off the trail" }
-                if distance(end, door) > 1e-9 { return "side path \(i) misses its door by \(distance(end, door)) pt" }
+                if distance(end, door) > tolerance { return "side path \(i) misses its door by \(distance(end, door)) pt" }
                 let xs = spur.flatMap { $0.samples() }.map(\.x)
                 let toward: CGFloat = door.x < start.x ? -1 : 1
-                if zip(xs, xs.dropFirst()).contains(where: { ($1 - $0) * toward < -1e-9 }) {
+                if zip(xs, xs.dropFirst()).contains(where: { ($1 - $0) * toward < -tolerance }) {
                     return "side path \(i) turns back on itself"
                 }
             }
@@ -132,7 +140,7 @@ final class TrailGeometryTests: XCTestCase {
             let layout = TrailLayout(width: width)
             for i in Genre.allCases.indices {
                 let rect = layout.houseRect(i), point = layout.house(i), door = layout.door(i)
-                if abs(rect.midX - point.x) > 1e-9 { return "house \(i) is drawn \(rect.midX - point.x) pt off its point" }
+                if abs(rect.midX - point.x) > tolerance { return "house \(i) is drawn \(rect.midX - point.x) pt off its point" }
                 let origin = layout.markerOrigin(i)
                 if origin.x < 0 || origin.x + TrailLayout.markerWidth > width { return "marker \(i) runs off screen" }
                 let wall = layout.isLeft(i) ? rect.maxX : rect.minX
@@ -197,7 +205,8 @@ final class SignboardLayoutTests: XCTestCase {
     /// Problems at one text size and width, or none. Covers the bug fixed in a10ff74 (the trail ran through
     /// the signposts) and the stacking of one cottage's board onto the next cottage.
     private func problems(_ type: DynamicTypeSize, _ width: CGFloat) -> [String] {
-        let layout = TrailLayout(width: width)
+        // The app measures its tallest board and lays the trail out around it; do the same.
+        let layout = TrailLayout(width: width, boardHeight: boards[type]!.values.map(\.height).max()!)
         let points = subpaths(layout.trail).flatMap { $0 }.flatMap { $0.samples(96) }
             + subpaths(layout.spurs).flatMap { $0 }.flatMap { $0.samples(96) }
         var found: [String] = []
@@ -236,8 +245,8 @@ final class SignboardLayoutTests: XCTestCase {
             print("COUNTEREXAMPLE at \(type) (seed \(Property.seed)):\n  " + broken.prefix(6).joined(separator: "\n  "))
         }
         print("INVARIANT map clear at every text size up to \(firstBroken.map { "but not including \($0)" } ?? "the largest")")
-        // The map has to hold at every standard text size. Accessibility sizes are reported above.
-        for type in DynamicTypeSize.allCases where !type.isAccessibilitySize {
+        // The map has to hold at every text size, accessibility sizes included.
+        for type in DynamicTypeSize.allCases {
             XCTAssertEqual(widths.flatMap { problems(type, $0) }, [], "map breaks at \(type)")
         }
     }

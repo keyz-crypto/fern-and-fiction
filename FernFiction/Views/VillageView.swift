@@ -57,17 +57,29 @@ struct Valley {
 /// Where everything sits on the map, worked out from the screen width.
 struct TrailLayout {
     let width: CGFloat
+    /// The tallest signboard, measured at the reader's text size. Larger text makes taller boards, so the
+    /// trail waits longer beside each cottage and the cottages move apart to keep every board clear.
+    var boardHeight: CGFloat = TrailLayout.standardBoardHeight
+
     static let meadowTop: CGFloat = 400
     static let firstStop: CGFloat = 500
-    static let spacing: CGFloat = 196
+    static let standardBoardHeight: CGFloat = 56
+    static let standardSpacing: CGFloat = 196
+    static let standardHold: CGFloat = 126
 
-    var height: CGFloat { TrailLayout.firstStop + CGFloat(Genre.allCases.count - 1) * TrailLayout.spacing + 230 }
+    /// Distance between cottages: enough for a board and its post to end above the next house and its pin.
+    var spacing: CGFloat { max(TrailLayout.standardSpacing, boardHeight + 120) }
+    /// How far the trail runs straight down past a junction before it crosses: until it is below the board.
+    /// spacing − hold stays at least 56 pt for every board height, which keeps the trail running downhill.
+    var hold: CGFloat { max(TrailLayout.standardHold, boardHeight + 64) }
+
+    var height: CGFloat { TrailLayout.firstStop + CGFloat(Genre.allCases.count - 1) * spacing + 230 }
 
     func isLeft(_ i: Int) -> Bool { i % 2 == 0 }
 
     /// Centre of cottage i's house.
     func house(_ i: Int) -> CGPoint {
-        CGPoint(x: width * (isLeft(i) ? 0.27 : 0.73), y: TrailLayout.firstStop + CGFloat(i) * TrailLayout.spacing)
+        CGPoint(x: width * (isLeft(i) ? 0.27 : 0.73), y: TrailLayout.firstStop + CGFloat(i) * spacing)
     }
 
     /// Where the trail meets cottage i: its side facing the middle of the valley.
@@ -95,7 +107,7 @@ struct TrailLayout {
                        control2: CGPoint(x: first.x, y: (trailhead.y + first.y) / 2))
             for i in Genre.allCases.indices {
                 let j = junction(i)
-                let hold = CGPoint(x: j.x, y: j.y + 126)
+                let hold = CGPoint(x: j.x, y: j.y + self.hold)
                 // Leave the junction straight down, drift a few points, and arrive straight down again,
                 // so every joint is tangent-continuous (no hook where the curves meet).
                 let m = CGPoint(x: j.x + (isLeft(i) ? 7 : -7), y: (j.y + hold.y) / 2)
@@ -173,12 +185,13 @@ struct TrailMapView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drawn: CGFloat = 0
+    @State private var boardHeight = TrailLayout.standardBoardHeight
     private static let trailStroke = StrokeStyle(lineWidth: 4, lineCap: .round, dash: [10, 9])
 
     var body: some View {
         let valley = scheme == .dark ? Valley.dusk : Valley.day
         GeometryReader { geo in
-            let layout = TrailLayout(width: geo.size.width)
+            let layout = TrailLayout(width: geo.size.width, boardHeight: boardHeight)
             ScrollViewReader { proxy in
                 ScrollView {
                     ZStack(alignment: .topLeading) {
@@ -210,6 +223,7 @@ struct TrailMapView: View {
                     .frame(width: geo.size.width, height: layout.height)
                 }
                 .scrollIndicators(.hidden)
+                .onPreferenceChange(BoardHeightKey.self) { if $0 > 0 { boardHeight = $0 } }
                 .background(valley.meadow)
                 .ignoresSafeArea(edges: .top)
                 .onAppear {
@@ -391,7 +405,14 @@ struct Signboard: View {
         .padding(.vertical, 7)
         .frame(minHeight: 44)
         .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
+        .background(GeometryReader { Color.clear.preference(key: BoardHeightKey.self, value: $0.size.height) })
     }
+}
+
+/// The tallest signboard on the map, so the trail layout can make room for it.
+struct BoardHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// Signposts dip slightly when pressed.
