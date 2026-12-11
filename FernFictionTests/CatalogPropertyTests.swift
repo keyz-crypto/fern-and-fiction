@@ -7,12 +7,12 @@ struct ReferenceCatalog {
     let books: [Book]
 
     func books(in genre: Genre) -> [Book] {
-        books.filter { $0.genre == genre }.sorted { $0.title < $1.title }
+        books.filter { $0.genre == genre }.sorted(by: Catalog.readerOrder)
     }
 
     func search(_ query: String) -> [Book] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let all = books.sorted { $0.title < $1.title }
+        let all = books.sorted(by: Catalog.readerOrder)
         guard !q.isEmpty else { return all }
         return all.filter {
             $0.title.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
@@ -67,7 +67,7 @@ final class CatalogPropertyTests: XCTestCase {
             for genre in Genre.allCases {
                 let shelf = catalog.books(in: genre)
                 if shelf.contains(where: { $0.genre != genre }) { return "\(genre) shelf holds another genre" }
-                if zip(shelf, shelf.dropFirst()).contains(where: { $0.title > $1.title }) { return "\(genre) shelf is out of order" }
+                if zip(shelf, shelf.dropFirst()).contains(where: { Catalog.readerOrder($1, $0) }) { return "\(genre) shelf is out of order" }
                 seen += ids(shelf)
             }
             return seen.sorted() == ids(books).sorted() ? nil : "cottages lose or duplicate books"
@@ -84,7 +84,7 @@ final class CatalogPropertyTests: XCTestCase {
             let found = catalog.search(query)
             if !Set(ids(found)).isSubset(of: ids(books)) { return "search invented a book" }
             if Set(ids(found)).count != found.count { return "search repeated a book" }
-            if zip(found, found.dropFirst()).contains(where: { $0.title > $1.title }) { return "results out of title order" }
+            if zip(found, found.dropFirst()).contains(where: { Catalog.readerOrder($1, $0) }) { return "results out of title order" }
             if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && found.count != books.count {
                 return "a blank query hid books"
             }
@@ -114,6 +114,37 @@ final class CatalogPropertyTests: XCTestCase {
             if short.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
             return Set(ids(catalog.search(long))).isSubset(of: ids(catalog.search(short)))
                 ? nil : "\"\(long)\" found books that \"\(short)\" did not"
+        }
+    }
+
+    // MARK: Reader order
+
+    /// Sorting needs a strict weak order, or a whole list and part of it can come out in different orders.
+    /// `<` on titles failed this (counterexample 8 in INVARIANTS.md); `readerOrder` must not.
+    func testReaderOrderIsAStrictTotalOrder() {
+        forAll("reader order is a strict total order", cases: 800, { rng, size in
+            let pool = Gen.books(size: max(size, 3), &rng)
+            return (pool.randomElement(using: &rng)!, pool.randomElement(using: &rng)!, pool.randomElement(using: &rng)!)
+        }) { a, b, c in
+            let less = Catalog.readerOrder
+            if less(a, a) { return "\(a.title) sorts before itself" }
+            if less(a, b) && less(b, a) { return "\(a.title) and \(b.title) each sort first" }
+            if a.id != b.id && !less(a, b) && !less(b, a) { return "\(a.id) and \(b.id) tie" }
+            if less(a, b) && less(b, c) && !less(a, c) { return "\(a.title) < \(b.title) < \(c.title) but not \(a.title) < \(c.title)" }
+            return nil
+        }
+    }
+
+    /// Every shelf comes out in reader order: each cottage, and Browse with an empty search.
+    func testShelvesComeOutInReaderOrder() {
+        forAll("shelves are sorted", { rng, size in Gen.books(size: size, &rng) }) { books in
+            let catalog = Catalog(books: books, isSample: false)
+            for shelf in [catalog.search("")] + Genre.allCases.map(catalog.books(in:)) {
+                for (x, y) in zip(shelf, shelf.dropFirst()) where Catalog.readerOrder(y, x) {
+                    return "\(y.title) is listed after \(x.title)"
+                }
+            }
+            return nil
         }
     }
 

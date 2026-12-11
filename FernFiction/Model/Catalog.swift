@@ -11,7 +11,7 @@ final class Catalog {
     private(set) var loadError: String?
     let isSample: Bool
 
-    /// Every book by title. Swift's sort is stable, so books with the same title keep their catalog order.
+    /// Every book in reader order (see `readerOrder`).
     private let byTitle: [Book]
     /// Each genre's books, by title (grouping keeps `byTitle`'s order).
     private let byGenre: [Genre: [Book]]
@@ -21,10 +21,24 @@ final class Catalog {
     init(books: [Book], isSample: Bool) {
         self.books = books
         self.isSample = isSample
-        let sorted = books.sorted { $0.title < $1.title }
+        let sorted = books.sorted(by: Catalog.readerOrder)
         byTitle = sorted
         byGenre = Dictionary(grouping: sorted, by: \.genre)
         searchKeys = sorted.map { (Catalog.searchKey($0.title), Catalog.searchKey($0.author)) }
+    }
+
+    /// Reader order for titles: the way Finder sorts names, so case and accents don't split "the" from "The"
+    /// and "Book 2" comes before "Book 10". Ties fall back to the catalog id, so the order is total.
+    ///
+    /// Not `<` on the titles: a property run found that Swift's string comparison sorted a whole catalog and
+    /// one genre's share of it in different orders when titles mixed accents, ß and ligatures, so a cottage
+    /// could list its books out of order.
+    static func readerOrder(_ a: Book, _ b: Book) -> Bool {
+        switch a.title.localizedStandardCompare(b.title) {
+        case .orderedAscending: return true
+        case .orderedDescending: return false
+        case .orderedSame: return a.id < b.id
+        }
     }
 
     static func sample(bundle: Bundle = .main) -> Catalog {
