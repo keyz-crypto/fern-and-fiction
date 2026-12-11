@@ -96,9 +96,11 @@ struct TrailLayout {
             for i in Genre.allCases.indices {
                 let j = junction(i)
                 let hold = CGPoint(x: j.x, y: j.y + 126)
-                let drift: CGFloat = isLeft(i) ? 7 : -7
-                p.addCurve(to: hold, control1: CGPoint(x: j.x + drift, y: j.y + 34),
-                           control2: CGPoint(x: j.x - drift, y: j.y + 66))
+                // Leave the junction straight down, drift a few points, and arrive straight down again,
+                // so every joint is tangent-continuous (no hook where the curves meet).
+                let m = CGPoint(x: j.x + (isLeft(i) ? 7 : -7), y: (j.y + hold.y) / 2)
+                p.addCurve(to: m, control1: CGPoint(x: j.x, y: j.y + 30), control2: CGPoint(x: m.x, y: m.y - 30))
+                p.addCurve(to: hold, control1: CGPoint(x: m.x, y: m.y + 30), control2: CGPoint(x: hold.x, y: hold.y - 30))
                 let next = i + 1 < Genre.allCases.count ? junction(i + 1) : trailEnd
                 p.addCurve(to: next, control1: CGPoint(x: hold.x, y: hold.y + 50),
                            control2: CGPoint(x: next.x, y: next.y - 50))
@@ -111,9 +113,11 @@ struct TrailLayout {
         Path { p in
             for i in Genre.allCases.indices {
                 let j = junction(i), d = door(i)
-                // Leaves where the trail runs straight down, so the branch is smooth, then bends into the door.
-                p.move(to: j)
-                p.addQuadCurve(to: d, control: CGPoint(x: j.x, y: d.y))
+                // Branches off just below the junction, already heading toward the door, so it reads as a Y
+                // rather than a second stroke laid over the trail.
+                let toward: CGFloat = d.x < j.x ? -1 : 1
+                p.move(to: CGPoint(x: j.x, y: j.y + 8))
+                p.addQuadCurve(to: d, control: CGPoint(x: j.x + toward * 18, y: d.y))
             }
         }
     }
@@ -146,7 +150,7 @@ struct TrailMapView: View {
                         .foregroundStyle(valley.trail)
                         .accessibilityHidden(true)
 
-                        PosterHeader(valley: valley, isSample: catalog.isSample)
+                        PosterHeader(valley: valley)
                             .padding(.horizontal, 20)
                             .padding(.top, 28)
 
@@ -157,7 +161,7 @@ struct TrailMapView: View {
                                 .position(markerCentre(layout, i))
                         }
 
-                        TrailEndSign(valley: valley)
+                        TrailEndSign(valley: valley, isSample: catalog.isSample)
                             .id("trail-end")
                             .position(x: layout.trailEnd.x, y: layout.trailEnd.y + 26)
                     }
@@ -273,7 +277,6 @@ struct ValleyBackdrop: View {
 /// The poster header set into the sky.
 struct PosterHeader: View {
     let valley: Valley
-    let isSample: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -285,11 +288,6 @@ struct PosterHeader: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(valley.title.opacity(0.85))
                 .frame(maxWidth: 250, alignment: .leading)
-            if isSample {
-                Text("Sample shelf while the catalog is built.")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(valley.title.opacity(0.85))
-            }
         }
         .padding(.top, 96)
     }
@@ -400,9 +398,11 @@ struct HerePin: View {
 
 struct TrailEndSign: View {
     let valley: Valley
+    var isSample = false
 
     var body: some View {
-        Text("End of the trail. More cottages as the catalog grows.")
+        Text(isSample ? "End of the trail. These are sample books while the catalog is built."
+                      : "End of the trail. More cottages as the catalog grows.")
             .font(.footnote.weight(.medium))
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.charcoal)
@@ -421,14 +421,17 @@ struct TrailIndexView: View {
 
     var body: some View {
         List {
-            Text("Fern & Fiction")
-                .font(.poster(44))
-                .foregroundStyle(Theme.ink)
-                .accessibilityAddTraits(.isHeader)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 0, trailing: 4))
+            Section {
+                Text("Fern & Fiction")
+                    .font(.poster(44))
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 0, trailing: 4))
+            }
             if catalog.isSample {
-                SampleBanner()
+                Section { SampleBanner() }
             }
             Section("Trails") {
                 ForEach(Genre.allCases) { genre in
