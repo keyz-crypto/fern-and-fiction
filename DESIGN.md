@@ -140,7 +140,7 @@ The owner has rejected three failure modes outright: too childish, too generic-b
 **Key Characteristics:**
 - Six silkscreen inks, plus screens and overprints of those inks; never a new hue.
 - Flat ink only: no gradients, blur or shadows in anything the app draws.
-- Big Shoulders Display as the signpost voice; SF for every other word.
+- Big Shoulders Display as the signpost voice; Libre Franklin as the reading voice (on the Book page so far; SF elsewhere until it rolls out).
 - Genres are trail blazes: one ink plus one shape, so no two trails look alike.
 - Day valley in light mode, dusk valley in dark mode.
 - Honest data: missing review data is shown as missing, and the sample shelf is labelled.
@@ -180,7 +180,9 @@ Of the tints, sky-dusk drifts furthest from its parent (it reads bluer than lake
 ## Typography
 
 **Display Font:** Big Shoulders Display, variable, weight 800 (SIL Open Font License; bundled as `big-shoulders-display-latin.woff2` in `FernFiction/Resources/Fonts`), falling back to SF Compressed Black if it fails to load.
-**Body Font:** SF Pro, through iOS text styles.
+**Body Font:** Libre Franklin, variable (SIL Open Font License; bundled as `libre-franklin-latin.woff2`), through `Font.reading(_:weight:)`: each iOS text style's size, scaled with `UIFontMetrics`, falling back to SF if it fails to load. Used on the Book page; the other screens still use SF text styles until they move over.
+
+**Why this pair:** Libre Franklin descends from Franklin Gothic, the American gothic that condensed park-poster lettering was set beside. It is plainer and wider than Big Shoulders, so the two never compete: the sign shouts, the text explains.
 
 **Character:** A tall, condensed park-signpost face against the plain system voice. The poster face is the sign; SF is the information.
 
@@ -190,13 +192,16 @@ Of the tints, sky-dusk drifts furthest from its parent (it reads bluer than lake
 - **Title** (800, 34pt): the trail name on a cottage screen's oat header row, beside a 44pt blaze.
 - **Sign** (800, 22pt, scaled relative to Headline): the genre name on a cottage signboard; one line, shrinks to 70% before truncating.
 - **Stop number** (800, 24pt, scaled relative to Headline): the numbered stops down a cottage's book list, in the trail colour.
+- **Book title** (800, 44pt, scaled relative to Large Title): the title at the top of the Book page.
+- **Section** (700, 24pt, scaled relative to Title 3): "Before you read" and "Read, borrow or buy" on the Book page.
+- **Reading** (Libre Franklin, body size): the byline (author 600, "first published" 400 in ink-soft, on one baseline), fact labels (500) and reviewed values (600); "Not yet reviewed" tags at subheadline 500.
 - **Body** (SF `.headline` for titles, default body for values): book titles, trail names in lists, labelled values.
 - **Secondary** (SF `.subheadline`): author and year, book counts, the poster subtitle (medium weight).
 - **Label** (SF `.footnote`): the sample banner and trail-end sign.
 - **Caption** (SF `.caption`, medium/semibold): the book count on a signboard and the "You are here" badge.
 
 ### Named Rules
-**The Signpost Voice Rule.** Big Shoulders Display is used for the title, signboards, trail names and stop numbers only. Every sentence, label, value and control is SF.
+**The Signpost Voice Rule.** Big Shoulders Display is used for titles, signboards, trail names, stop numbers and Book page section headings only. Every sentence, label, value and control is the reading face (Libre Franklin where it has rolled out, SF elsewhere).
 
 **The Scales With the Reader Rule.** Poster type is passed through `UIFontMetrics` against a matching text style, so it grows with Dynamic Type like the SF around it. Never set a fixed poster size outside `Font.poster`.
 
@@ -256,7 +261,9 @@ An oat sign (2px radius, 8 × 14pt padding, max 260pt wide) at the bottom of the
 An oat header row with a plated 44pt blaze and the trail name in Title type, then a "N stops" section of plate rows, each led by its stop number in Poster type, rust by day and marigold at dusk. Opening a cottage records it as "you are here".
 
 ### Book detail
-Plate rows on the ground: the title (SF title2 bold), author and first-published year, the trail with its blaze, then a "Before you read" section with Spice and Content warnings. A missing review reads "Not yet reviewed", never "none"; a reviewed book with no warnings reads "None noted".
+A trail-guide page on the ground, not a grouped list. From the top: the title in the poster face (44pt); the byline in Libre Franklin on one baseline; the book's trail as a village signboard (oat, 2px radius, blaze painted on, a 4×12 post in the title ink); one run of the dashed trail (4pt, dash 10/9, in `Theme.trail`) as the page's only rule; "Before you read" with Spice and Content warnings on a single plate (`Theme.plate`, 2px radius, hairline between rows); "Read, borrow or buy" in a dashed outline. Spacing: 20pt side margins, 16pt header gaps, 24pt around the trail rule, 28pt between sections, 10pt from a section heading to its content. At accessibility text sizes a fact's label and value stack instead of sitting side by side.
+
+**The Unmapped Rule (the page's signature).** Anything not surveyed yet sits in a dashed outline: ink-soft at 70%, 1.5pt, dash 4/3, the trail's dash in miniature. Reviewed facts print solid in ink. So "Not yet reviewed" and "links are on the way" read as gaps on the map, never as answers. A missing review reads "Not yet reviewed", never "none"; a reviewed book with no warnings reads "None noted".
 
 ### Browse
 A searchable list of plate rows, each with a 24pt plated blaze and a book row. The system "no results" view handles empty searches.
@@ -273,7 +280,8 @@ A four-tab `TabView` (Village, Browse, Library, Profile) with SF Symbols, tinted
 - **Do** draw every new surface from the six inks, or from a screen or overprint of one that you can name.
 - **Do** keep signboards oat with charcoal text, 2px radius, in both modes.
 - **Do** give every new genre a blaze whose mark-and-ink pair is unused.
-- **Do** set the title, signs, trail names and stop numbers in Big Shoulders Display through `Font.poster`, and everything else in SF text styles.
+- **Do** set titles, signs, trail names, stop numbers and Book page section headings in Big Shoulders Display through `Font.poster`, and reading text through `Font.reading` (SF text styles on screens not yet moved over).
+- **Do** put unreviewed or not-yet-available information in the dashed Unmapped outline.
 - **Do** ship a dusk value for every day value: light mode is the day valley, dark mode the dusk valley.
 - **Do** show unreviewed spice and warnings as "Not yet reviewed", and label the sample catalog on Wander, List and Browse.
 - **Do** keep the trail draw at 1.8s `timingCurve(0.16, 1, 0.3, 1)` and skip it under Reduce Motion.
@@ -293,5 +301,6 @@ A four-tab `TabView` (Village, Browse, Library, Profile) with SF Symbols, tinted
 
 - The `AccentColor` asset is still the old green pair (#2E6648 / #8FC9A3), not `Theme.accent`. Anything that reads the asset instead of the theme tints green.
 - PRODUCT.md's Stack line says SpriteKit, but the village is a SwiftUI `Canvas` plus views.
-- The Big Shoulders Display OFL licence text isn't bundled with the font yet.
+- The Big Shoulders Display and Libre Franklin OFL licence texts aren't bundled with the fonts yet.
+- Libre Franklin is only on the Book page; Browse, Cottage, List, Library and Profile still use SF text styles.
 - No Dynamic Type (large accessibility sizes) or VoiceOver captures yet; the review shots cover default size only.
