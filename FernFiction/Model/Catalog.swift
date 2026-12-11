@@ -46,9 +46,12 @@ final class Catalog {
         try JSONDecoder().decode([Book].self, from: data)
     }
 
-    /// Text folded for matching: case- and accent-insensitive, so "bronte" finds "Brontë".
+    /// Text folded for matching: case- and accent-insensitive, so "bronte" finds "Brontë". Foundation's
+    /// folding leaves ß as it is, so it is spelled out as "ss", the way case-insensitive comparison treats it
+    /// (a property run found "ß" no longer matching "ss").
     static func searchKey(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "ß", with: "ss")
     }
 
     func books(in genre: Genre) -> [Book] {

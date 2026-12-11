@@ -73,7 +73,7 @@ struct TrailLayout {
     /// spacing − hold stays at least 56 pt for every board height, which keeps the trail running downhill.
     var hold: CGFloat { max(TrailLayout.standardHold, boardHeight + 64) }
 
-    var height: CGFloat { TrailLayout.firstStop + CGFloat(Genre.allCases.count - 1) * spacing + 230 }
+    var height: CGFloat { trailEnd.y + 70 }
 
     func isLeft(_ i: Int) -> Bool { i % 2 == 0 }
 
@@ -89,7 +89,9 @@ struct TrailLayout {
     }
 
     var trailhead: CGPoint { CGPoint(x: width * 0.5, y: TrailLayout.meadowTop + 6) }
-    var trailEnd: CGPoint { CGPoint(x: width * 0.5, y: height - 70) }
+    /// The trail ends 56 pt below its last straight run, the same margin it keeps between cottages,
+    /// so the last stretch also runs downhill however long the runs get.
+    var trailEnd: CGPoint { CGPoint(x: width * 0.5, y: junction(Genre.allCases.count - 1).y + hold + 56) }
 
     /// Where the main trail passes cottage i: on the far side of the valley's middle from the cottage,
     /// so it never runs under the signpost hanging below the house.
