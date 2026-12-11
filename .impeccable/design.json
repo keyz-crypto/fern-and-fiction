@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T00:00:00Z",
+  "title": "Design System: Fern & Fiction",
+  "extensions": {
+    "colorMeta": {
+      "pine": { "role": "primary", "displayName": "Pine", "canonical": "#2F4A3A", "oklch": "oklch(38.2% 0.043 158)", "source": "Theme.pine", "tonalRamp": ["#090C0A", "#1E2822", "#35473C", "#4D6958", "#6E8A79", "#96AB9E", "#C0CDC5", "#EBF0ED"] },
+      "marigold": { "role": "primary", "displayName": "Marigold", "canonical": "#E7A23B", "oklch": "oklch(76.2% 0.140 73)", "source": "Theme.marigold", "tonalRamp": ["#110A03", "#362000", "#5C3A00", "#835710", "#AF740A", "#CA9B5D", "#E1C4A0", "#F7EDDF"] },
+      "rust": { "role": "secondary", "displayName": "Rust", "canonical": "#C6553A", "oklch": "oklch(58.9% 0.151 35)", "source": "Theme.rust", "tonalRamp": ["#130805", "#3E180F", "#6F2817", "#A4381E", "#CB5C41", "#DE8D78", "#EEBBAE", "#FDEAE4"] },
+      "lake": { "role": "secondary", "displayName": "Lake", "canonical": "#7FA6B5", "oklch": "oklch(70.2% 0.048 223)", "source": "Theme.lake", "tonalRamp": ["#080C0D", "#1B272C", "#2E464F", "#436775", "#648997", "#8FAAB5", "#BCCCD3", "#EAF0F2"] },
+      "oat": { "role": "neutral", "displayName": "Oat", "canonical": "#F2E6C9", "oklch": "oklch(92.7% 0.040 88)", "source": "Theme.oat", "note": "Signboards, blaze plates, blazes, banners and day cottage walls only; never a screen ground.", "tonalRamp": ["#0C0B08", "#28251C", "#484131", "#6B6047", "#8C8167", "#ACA492", "#CDC9BD", "#F0EEEA"] },
+      "charcoal": { "role": "neutral", "displayName": "Charcoal", "canonical": "#1B1F1D", "oklch": "oklch(23.4% 0.007 164)", "source": "Theme.charcoal", "tonalRamp": ["#0B0B0B", "#242525", "#404341", "#5E6260", "#7F8481", "#A2A6A4", "#C7CAC8", "#EEEFEE"] },
+      "ground-day": { "role": "neutral", "displayName": "Ground (day)", "canonical": "#E4ECE6", "oklch": "oklch(93.5% 0.012 154)", "source": "Theme.ground light", "tintOf": "pine", "tonalRamp": ["#0B0B0B", "#232624", "#3F4340", "#5C635E", "#7D847F", "#A1A7A3", "#C7CAC8", "#EDEFEE"] },
+      "ground-dusk": { "role": "neutral", "displayName": "Ground (dusk)", "canonical": "#161B18", "oklch": "oklch(21.6% 0.010 159)", "source": "Theme.ground dark", "tintOf": "pine over charcoal", "tonalRamp": ["#0B0B0B", "#232624", "#3F4341", "#5D635F", "#7E8480", "#A2A6A3", "#C7CAC8", "#EEEFEE"] },
+      "plate-day": { "role": "neutral", "displayName": "Plate (day)", "canonical": "#FBF8F0", "oklch": "oklch(97.9% 0.011 90)", "source": "Theme.plate light", "tintOf": "oat", "tonalRamp": ["#0B0B0A", "#262523", "#43423D", "#64615A", "#85827B", "#A7A5A0", "#CAC9C6", "#EFEEED"] },
+      "plate-dusk": { "role": "neutral", "displayName": "Plate (dusk)", "canonical": "#222D27", "oklch": "oklch(28.5% 0.019 161)", "source": "Theme.plate dark", "tintOf": "pine over charcoal", "tonalRamp": ["#0A0B0B", "#222624", "#3C4440", "#59655E", "#79867F", "#9EA8A2", "#C5CBC7", "#EDEFEE"] },
+      "ink-soft-day": { "role": "neutral", "displayName": "Ink Soft (day)", "canonical": "#4A5A50", "oklch": "oklch(45.1% 0.026 158)", "source": "Theme.inkSoft light", "tintOf": "pine", "tonalRamp": ["#0A0C0A", "#212723", "#3A453E", "#56665C", "#76877D", "#9CA9A1", "#C4CBC6", "#ECEFED"] },
+      "ink-soft-dusk": { "role": "neutral", "displayName": "Ink Soft (dusk)", "canonical": "#B9C2B3", "oklch": "oklch(80.3% 0.023 133)", "source": "Theme.inkSoft dark", "tintOf": "pine over oat", "tonalRamp": ["#0B0B0A", "#232621", "#3F443B", "#5C6457", "#7D8578", "#A1A79D", "#C7CAC4", "#EDEFED"] },
+      "meadow-day": { "role": "neutral", "displayName": "Meadow (day)", "canonical": "#DCE4CF", "oklch": "oklch(90.7% 0.029 124)", "source": "Valley.day.meadow", "tintOf": "pine screen", "tonalRamp": ["#0B0B09", "#242620", "#404438", "#5E6452", "#7F8673", "#A2A79A", "#C7CBC2", "#EEEFEC"] },
+      "contour-day": { "role": "neutral", "displayName": "Contour (day)", "canonical": "#C2CFB6", "oklch": "oklch(83.8% 0.037 130)", "source": "Valley.day.contour", "tintOf": "pine screen", "tonalRamp": ["#0A0C09", "#23271F", "#3E4537", "#5B6650", "#7B8770", "#A0A998", "#C6CBC1", "#EDEFEB"] },
+      "ridge-far-day": { "role": "secondary", "displayName": "Far Ridge (day)", "canonical": "#5E8798", "oklch": "oklch(60.0% 0.052 226)", "source": "Valley.day.ridgeFar", "tintOf": "lake overprint", "tonalRamp": ["#080C0E", "#1A272D", "#2C4651", "#406877", "#61899A", "#8EAAB7", "#BBCCD4", "#E9F0F2"] },
+      "meadow-dusk": { "role": "neutral", "displayName": "Meadow (dusk)", "canonical": "#18211C", "oklch": "oklch(23.7% 0.016 161)", "source": "Valley.dusk.meadow", "tintOf": "pine over charcoal", "tonalRamp": ["#0A0B0B", "#222624", "#3D4440", "#5A645E", "#7B857F", "#9FA7A3", "#C6CAC8", "#EDEFEE"] },
+      "contour-dusk": { "role": "neutral", "displayName": "Contour (dusk)", "canonical": "#26332C", "oklch": "oklch(30.7% 0.022 161)", "source": "Valley.dusk.contour", "tintOf": "pine over charcoal", "tonalRamp": ["#0A0C0B", "#212624", "#3B453F", "#57655D", "#78867E", "#9DA8A2", "#C4CBC7", "#EDEFEE"] },
+      "ridge-far-dusk": { "role": "secondary", "displayName": "Far Ridge (dusk)", "canonical": "#3B5566", "oklch": "oklch(43.6% 0.042 238)", "source": "Valley.dusk.ridgeFar", "tintOf": "lake overprint", "tonalRamp": ["#090C0E", "#1D262D", "#334550", "#4B6576", "#6B8699", "#95A8B6", "#BFCBD3", "#EBEFF2"] },
+      "sky-dusk": { "role": "secondary", "displayName": "Dusk Sky", "canonical": "#26364A", "oklch": "oklch(32.8% 0.042 254)", "source": "Valley.dusk.sky", "tintOf": "lake over charcoal", "note": "Drifts bluest of the tints; a recorded dusk value, not a licence for more blues.", "tonalRamp": ["#090B0E", "#1F262D", "#384351", "#526378", "#72849B", "#99A6B7", "#C2CAD4", "#ECEFF3"] },
+      "wall-dusk": { "role": "neutral", "displayName": "Cottage Wall (dusk)", "canonical": "#3A4A42", "oklch": "oklch(39.3% 0.024 163)", "source": "Valley.dusk.wall", "tintOf": "pine over charcoal", "tonalRamp": ["#0A0C0B", "#212724", "#3A453F", "#55665D", "#76877E", "#9CA9A2", "#C4CBC7", "#ECEFEE"] },
+      "roof-dusk": { "role": "secondary", "displayName": "Cottage Roof (dusk)", "canonical": "#8A3F2C", "oklch": "oklch(46.2% 0.107 35)", "source": "Valley.dusk.roof", "tintOf": "rust over charcoal", "tonalRamp": ["#110907", "#371D16", "#633225", "#934835", "#B86A56", "#CF9585", "#E4C0B6", "#F9EBE7"] }
+    },
+    "adaptiveRoles": [
+      { "name": "accent", "light": "pine", "dark": "marigold", "purpose": "Control and tab tint (Theme.accent)." },
+      { "name": "ground", "light": "ground-day", "dark": "ground-dusk", "purpose": "Screen ground behind lists." },
+      { "name": "plate", "light": "plate-day", "dark": "plate-dusk", "purpose": "List rows on the ground." },
+      { "name": "ink", "light": "charcoal", "dark": "oat", "purpose": "Body text on ground and plate." },
+      { "name": "inkSoft", "light": "ink-soft-day", "dark": "ink-soft-dusk", "purpose": "Secondary text." },
+      { "name": "trail", "light": "rust", "dark": "marigold", "purpose": "The trail and stop numbers." }
+    ],
+    "valley": {
+      "day": { "sky": "lake", "sun": "marigold", "ridgeFar": "ridge-far-day", "ridgeMid": "pine", "meadow": "meadow-day", "contour": "contour-day", "tree": "pine", "trail": "rust", "wall": "oat", "roof": "rust", "window": "pine", "door": "charcoal", "title": "charcoal", "sunY": 300 },
+      "dusk": { "sky": "sky-dusk", "sun": "marigold", "ridgeFar": "ridge-far-dusk", "ridgeMid": "pine", "meadow": "meadow-dusk", "contour": "contour-dusk", "tree": "pine", "trail": "marigold", "wall": "wall-dusk", "roof": "roof-dusk", "window": "marigold", "door": "charcoal", "title": "oat", "sunY": 262 }
+    },
+    "blazes": [
+      { "genre": "Romance", "mark": "circle", "ink": "rust" },
+      { "genre": "Romantasy", "mark": "diamond", "ink": "marigold" },
+      { "genre": "Fantasy", "mark": "triangle", "ink": "pine" },
+      { "genre": "Mystery & Thriller", "mark": "square", "ink": "charcoal" },
+      { "genre": "Science Fiction", "mark": "circle", "ink": "lake" },
+      { "genre": "Literary", "mark": "bars", "ink": "pine" },
+      { "genre": "Horror", "mark": "triangle", "ink": "charcoal" },
+      { "genre": "Historical", "mark": "square", "ink": "rust" },
+      { "genre": "Young Adult", "mark": "diamond", "ink": "lake" }
+    ],
+    "trailLayout": {
+      "skyBandHeight": "460pt",
+      "meadowTop": "400pt",
+      "firstStop": "500pt",
+      "stopSpacing": "196pt",
+      "canvasHeight": "firstStop + (genres - 1) * stopSpacing + 230pt",
+      "houseX": "27% of width (left) / 73% (right), alternating",
+      "junctionOffset": "32pt to the far side of centre",
+      "trailHold": "126pt beside each cottage",
+      "markerWidth": "168pt, clamped 12pt inside the edges",
+      "contourSpacing": "98pt",
+      "trailStroke": "4pt, round cap, dash 10 / 9",
+      "contourStroke": "1.5pt"
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Poster Display", "purpose": "\"Fern & Fiction\" in the village poster header only. Scaled relative to Large Title via UIFontMetrics." },
+      "headline": { "displayName": "Poster Headline", "purpose": "Title row of the List (trail index) view." },
+      "title": { "displayName": "Poster Title", "purpose": "Trail name on a cottage screen's oat header row." },
+      "sign": { "displayName": "Signboard", "purpose": "Genre name on a cottage signboard; one line, minimum scale 0.7. Scaled relative to Headline." },
+      "stop-number": { "displayName": "Stop Number", "purpose": "Numbered stops down a cottage's book list, in the trail colour. Scaled relative to Headline." },
+      "body": { "displayName": "Body (SF)", "purpose": "Labelled values and default list text." },
+      "body-strong": { "displayName": "Body Strong (SF .headline)", "purpose": "Book titles and trail names in lists." },
+      "secondary": { "displayName": "Secondary (SF .subheadline)", "purpose": "Author and year, book counts, poster subtitle (medium)." },
+      "label": { "displayName": "Label (SF .footnote)", "purpose": "Sample banner and trail-end sign." },
+      "caption": { "displayName": "Caption (SF .caption)", "purpose": "Book count on a signboard; the You are here badge." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "trail-draw", "value": "trim 0 to 1, 1.8s, timingCurve(0.16, 1, 0.3, 1)", "purpose": "The trail and spurs draw themselves down the valley on first view. Skipped under Reduce Motion: the trail appears fully drawn." },
+      { "name": "marker-press", "value": "scale 0.96, easeOut 0.15s", "purpose": "Cottage signposts dip slightly when pressed." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Signboard",
+      "kind": "custom",
+      "refersTo": "signboard",
+      "description": "The cottage's park sign: an unplated blaze, the genre name in poster type, and the book count, hung on a stake. The whole marker is one button.",
+      "html": "<button class=\"ds-sign\" aria-label=\"Fantasy cottage, 2 books\"><span class=\"ds-sign-board\"><svg class=\"ds-sign-blaze\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2 L22 22 L2 22 Z\" fill=\"#2F4A3A\"/></svg><span class=\"ds-sign-text\"><span class=\"ds-sign-name\">Fantasy</span><span class=\"ds-sign-count\">2 books</span></span></span><span class=\"ds-sign-stake\"></span></button>",
+      "css": ".ds-sign { display: inline-flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; transition: transform 0.15s ease-out; } .ds-sign-board { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 7px 10px; background: #F2E6C9; border-radius: 2px; } .ds-sign-blaze { width: 26px; height: 26px; } .ds-sign-text { display: flex; flex-direction: column; text-align: left; } .ds-sign-name { font-family: 'Big Shoulders Display', 'SF Pro Display', system-ui, sans-serif; font-weight: 800; font-stretch: condensed; font-size: 22px; line-height: 1.05; color: #1B1F1D; } .ds-sign-count { font-family: -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 500; color: rgba(27,31,29,0.75); } .ds-sign-stake { width: 4px; height: 12px; background: #1B1F1D; } .ds-sign:active { transform: scale(0.96); } .ds-sign:focus-visible { outline: 2px solid #2F4A3A; outline-offset: 3px; }"
+    },
+    {
+      "name": "Blaze Plate",
+      "kind": "custom",
+      "refersTo": "blaze-plate",
+      "description": "A genre blaze (one ink, one shape) painted on its own oat plate, used in lists and on dark grounds.",
+      "html": "<div class=\"ds-blaze-row\"><span class=\"ds-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"10\" fill=\"#C6553A\"/></svg></span><span class=\"ds-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" transform=\"rotate(45 10 10)\" fill=\"#E7A23B\"/></svg></span><span class=\"ds-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 0 L20 20 L0 20 Z\" fill=\"#2F4A3A\"/></svg></span><span class=\"ds-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><rect width=\"20\" height=\"20\" fill=\"#1B1F1D\"/></svg></span><span class=\"ds-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"10\" fill=\"#7FA6B5\"/></svg></span><span class=\"ds-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><rect width=\"20\" height=\"8.5\" fill=\"#2F4A3A\"/><rect y=\"11.5\" width=\"20\" height=\"8.5\" fill=\"#2F4A3A\"/></svg></span></div>",
+      "css": ".ds-blaze-row { display: flex; gap: 10px; } .ds-blaze { display: inline-flex; width: 28px; height: 28px; padding: 5.6px; background: #F2E6C9; border-radius: 2.24px; box-sizing: border-box; } .ds-blaze svg { width: 100%; height: 100%; display: block; }"
+    },
+    {
+      "name": "Trail Row",
+      "kind": "card",
+      "refersTo": "list-row-day",
+      "description": "A plate row on the ground in the List (trail index) view: plated blaze, trail name, book count, and the You are here badge on the last cottage visited.",
+      "html": "<div class=\"ds-ground\"><a class=\"ds-row\" href=\"#\"><span class=\"ds-row-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 0 L20 20 L0 20 Z\" fill=\"#2F4A3A\"/></svg></span><span class=\"ds-row-text\"><span class=\"ds-row-title\">Fantasy Trail</span><span class=\"ds-row-sub\">2 books</span></span><span class=\"ds-here\">You are here</span><svg class=\"ds-row-chev\" viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1 L7 7 L1 13\" fill=\"none\" stroke=\"#4A5A50\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a></div>",
+      "css": ".ds-ground { background: #E4ECE6; padding: 16px; } .ds-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: #FBF8F0; border-radius: 10px; text-decoration: none; transition: background 0.15s; } .ds-row:hover, .ds-row:active { background: #F2E6C9; } .ds-row:focus-visible { outline: 2px solid #2F4A3A; outline-offset: 2px; } .ds-row-blaze { display: inline-flex; width: 30px; height: 30px; padding: 6px; background: #F2E6C9; border-radius: 2.4px; box-sizing: border-box; } .ds-row-blaze svg { width: 100%; height: 100%; } .ds-row-text { display: flex; flex-direction: column; gap: 2px; flex: 1; font-family: -apple-system, system-ui, sans-serif; } .ds-row-title { font-size: 17px; font-weight: 600; color: #1B1F1D; } .ds-row-sub { font-size: 15px; color: #4A5A50; } .ds-here { font-family: -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 600; color: #1B1F1D; background: #E7A23B; padding: 3px 8px; border-radius: 999px; } .ds-row-chev { width: 8px; height: 14px; }"
+    },
+    {
+      "name": "Cottage Stop Rows (dusk)",
+      "kind": "card",
+      "refersTo": "list-row-dusk",
+      "description": "A cottage screen at dusk: the oat header row with the trail name in poster type, then numbered stops on plate rows.",
+      "html": "<div class=\"ds-dusk\"><div class=\"ds-cottage-head\"><span class=\"ds-cottage-blaze\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 0 L20 20 L0 20 Z\" fill=\"#2F4A3A\"/></svg></span><h2 class=\"ds-cottage-name\">Fantasy Trail</h2></div><p class=\"ds-section\">2 stops</p><div class=\"ds-stops\"><a class=\"ds-stop\" href=\"#\"><span class=\"ds-stop-num\">1</span><span class=\"ds-stop-text\"><span class=\"ds-stop-title\">A Wizard of Earthsea</span><span class=\"ds-stop-sub\">Ursula K. Le Guin · 1968</span></span></a><a class=\"ds-stop\" href=\"#\"><span class=\"ds-stop-num\">2</span><span class=\"ds-stop-text\"><span class=\"ds-stop-title\">The Hobbit</span><span class=\"ds-stop-sub\">J. R. R. Tolkien · 1937</span></span></a></div></div>",
+      "css": ".ds-dusk { background: #161B18; padding: 16px; font-family: -apple-system, system-ui, sans-serif; } .ds-cottage-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #F2E6C9; border-radius: 10px; } .ds-cottage-blaze { display: inline-flex; width: 44px; height: 44px; } .ds-cottage-blaze svg { width: 100%; height: 100%; } .ds-cottage-name { margin: 0; font-family: 'Big Shoulders Display', 'SF Pro Display', system-ui, sans-serif; font-weight: 800; font-stretch: condensed; font-size: 34px; line-height: 1; color: #1B1F1D; } .ds-section { margin: 20px 16px 6px; font-size: 13px; text-transform: uppercase; color: #B9C2B3; } .ds-stops { background: #222D27; border-radius: 10px; overflow: hidden; } .ds-stop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; text-decoration: none; transition: background 0.15s; } .ds-stop + .ds-stop { border-top: 0.5px solid #3A4A42; } .ds-stop:hover { background: #26332C; } .ds-stop:focus-visible { outline: 2px solid #E7A23B; outline-offset: -2px; } .ds-stop-num { min-width: 24px; font-family: 'Big Shoulders Display', 'SF Pro Display', system-ui, sans-serif; font-weight: 800; font-size: 24px; color: #E7A23B; } .ds-stop-text { display: flex; flex-direction: column; gap: 2px; } .ds-stop-title { font-size: 17px; font-weight: 600; color: #F2E6C9; } .ds-stop-sub { font-size: 15px; color: #B9C2B3; }"
+    },
+    {
+      "name": "Before You Read",
+      "kind": "card",
+      "refersTo": "list-row-day",
+      "description": "The honest-data rows on a book page: an unreviewed field reads Not yet reviewed, never none.",
+      "html": "<div class=\"ds-ground\"><p class=\"ds-section-day\">Before you read</p><dl class=\"ds-facts\"><div class=\"ds-fact\"><dt>Spice</dt><dd>Not yet reviewed</dd></div><div class=\"ds-fact\"><dt>Content warnings</dt><dd>Not yet reviewed</dd></div></dl></div>",
+      "css": ".ds-ground { background: #E4ECE6; padding: 16px; font-family: -apple-system, system-ui, sans-serif; } .ds-section-day { margin: 0 16px 6px; font-size: 13px; text-transform: uppercase; color: #4A5A50; } .ds-facts { margin: 0; background: #FBF8F0; border-radius: 10px; } .ds-fact { display: flex; justify-content: space-between; padding: 12px 16px; font-size: 17px; } .ds-fact + .ds-fact { border-top: 0.5px solid #C2CFB6; } .ds-fact dt { color: #1B1F1D; } .ds-fact dd { margin: 0; color: #4A5A50; }"
+    },
+    {
+      "name": "You Are Here Pin",
+      "kind": "custom",
+      "refersTo": "here-pin",
+      "description": "Marigold map pin over the house of the last cottage visited.",
+      "html": "<span class=\"ds-pin\" aria-hidden=\"true\"><svg viewBox=\"0 0 22 30\"><circle cx=\"11\" cy=\"11\" r=\"11\" fill=\"#E7A23B\"/><circle cx=\"11\" cy=\"11\" r=\"5\" fill=\"#1B1F1D\"/><path d=\"M5 20 L17 20 L11 29 Z\" fill=\"#E7A23B\"/></svg></span>",
+      "css": ".ds-pin { display: inline-block; width: 22px; height: 30px; } .ds-pin svg { width: 100%; height: 100%; display: block; }"
+    },
+    {
+      "name": "Sample Banner",
+      "kind": "custom",
+      "refersTo": "sample-banner",
+      "description": "Oat row labelling the sample catalog on List and Browse.",
+      "html": "<div class=\"ds-sample\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M4 16 C4 8 9 4 17 3 C16 11 12 16 4 16 Z M4 16 L11 9\" fill=\"none\" stroke=\"#1B1F1D\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span>Sample shelf: a few well-known books while the catalog is built. Spice and warnings aren't reviewed yet.</span></div>",
+      "css": ".ds-sample { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; background: #F2E6C9; border-radius: 10px; font-family: -apple-system, system-ui, sans-serif; font-size: 13px; line-height: 1.35; color: #1B1F1D; } .ds-sample svg { flex: none; width: 18px; height: 18px; }"
+    },
+    {
+      "name": "Trail End Sign",
+      "kind": "custom",
+      "refersTo": "trail-end-sign",
+      "description": "Oat sign at the bottom of the trail.",
+      "html": "<p class=\"ds-trail-end\">End of the trail. More cottages as the catalog grows.</p>",
+      "css": ".ds-trail-end { margin: 0; max-width: 260px; padding: 8px 14px; background: #F2E6C9; border-radius: 2px; font-family: -apple-system, system-ui, sans-serif; font-size: 13px; font-weight: 500; text-align: center; color: #1B1F1D; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Four-tab bar tinted with Theme.accent: pine by day, marigold at dusk. Unselected tabs use the system grey (system chrome, not an ink).",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Tabs\"><a class=\"ds-tab is-active\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 12 L12 4 L22 12 M5 10 V20 H19 V10 M10 20 V15 H14 V20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg>Village</a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4 H8 V20 H4 Z M10 6 H14 V20 H10 Z M16 4 L20 5 L18 20 L15 19 Z\" fill=\"currentColor\"/></svg>Browse</a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3 H18 V21 L12 16 L6 21 Z\" fill=\"currentColor\"/></svg>Library</a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"currentColor\"/></svg>Profile</a></nav>",
+      "css": ".ds-tabs { display: flex; justify-content: space-around; padding: 8px 0 6px; background: #E4ECE6; border-top: 0.5px solid #C2CFB6; font-family: -apple-system, system-ui, sans-serif; } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: #8A8F8C; text-decoration: none; transition: color 0.15s; } .ds-tab svg { width: 26px; height: 26px; } .ds-tab.is-active { color: #2F4A3A; } .ds-tab:hover { color: #4A5A50; } .ds-tab:focus-visible { outline: 2px solid #2F4A3A; outline-offset: 2px; border-radius: 4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trailhead Map",
+    "overview": "The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. The home tab is a poster you scroll through: a sky band with a marigold sun and the title set in poster type, three stacked ridge bands, then a long meadow where a dashed trail switchbacks past nine cottages, each with a painted blaze and a park signpost. It refuses the category default of a cover carousel under a cute header illustration.\n\nEverything the app draws is printed, not rendered: flat ink areas, hard edges, no gradients, no shadows. Light mode is the day valley; dark mode is the same valley at dusk with lit windows and a marigold trail. The screens the map opens (cottage, book, browse) are working screens and keep iOS inset-grouped list conventions, carrying the world through ink-tinted grounds, oat signboards, blazes and poster-type stop numbers rather than through illustration.\n\nThe owner has rejected three failure modes outright: too childish, too generic-bookish (cream paper with an old serif) and too plain. The poster face and the flat inks keep it adult and graphic; the trail map keeps it from being plain; keeping oat off the ground keeps it from being cream paper.",
+    "keyCharacteristics": [
+      "Six silkscreen inks, plus screens and overprints of those inks; never a new hue.",
+      "Flat ink only: no gradients, blur or shadows in anything the app draws.",
+      "Big Shoulders Display as the signpost voice; SF for every other word.",
+      "Genres are trail blazes: one ink plus one shape, so no two trails look alike.",
+      "Day valley in light mode, dusk valley in dark mode.",
+      "Honest data: missing review data is shown as missing, and the sample shelf is labelled."
+    ],
+    "rules": [
+      { "name": "The Six Inks Rule", "body": "Every colour on screen is one of the six inks or a screen or overprint of one. If a new value can't be named as \"X screened\" or \"X over charcoal\", it does not ship.", "section": "colors" },
+      { "name": "The Oat Is for Signs Rule", "body": "Oat is never a screen ground and never a full-bleed background. It marks things you read off a post: signboards, plates, blazes, banners.", "section": "colors" },
+      { "name": "The Signs Don't Change at Dusk Rule", "body": "Signboards stay oat with charcoal text in both modes; the valley around them changes. Only the signpost stake changes colour (charcoal by day, oat at dusk, from the valley title colour).", "section": "colors" },
+      { "name": "The Signpost Voice Rule", "body": "Big Shoulders Display is used for the title, signboards, trail names and stop numbers only. Every sentence, label, value and control is SF.", "section": "typography" },
+      { "name": "The Scales With the Reader Rule", "body": "Poster type is passed through `UIFontMetrics` against a matching text style, so it grows with Dynamic Type like the SF around it. Never set a fixed poster size outside `Font.poster`.", "section": "typography" },
+      { "name": "The Silkscreen Rule", "body": "Every drawn surface is a flat ink area with a hard edge. Separation comes from a change of ink, never from a shadow or a fade.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** draw every new surface from the six inks, or from a screen or overprint of one that you can name.",
+      "**Do** keep signboards oat with charcoal text, 2px radius, in both modes.",
+      "**Do** give every new genre a blaze whose mark-and-ink pair is unused.",
+      "**Do** set the title, signs, trail names and stop numbers in Big Shoulders Display through `Font.poster`, and everything else in SF text styles.",
+      "**Do** ship a dusk value for every day value: light mode is the day valley, dark mode the dusk valley.",
+      "**Do** show unreviewed spice and warnings as \"Not yet reviewed\", and label the sample catalog on Wander, List and Browse.",
+      "**Do** keep the trail draw at 1.8s `timingCurve(0.16, 1, 0.3, 1)` and skip it under Reduce Motion.",
+      "**Do** keep a List equivalent for anything added to the Wander map."
+    ],
+    "donts": [
+      "**Don't** add gradients, blur or shadows to anything the app draws.",
+      "**Don't** use oat, or any cream, as a screen ground; no cream-paper look.",
+      "**Don't** introduce a hue that isn't one of the six inks.",
+      "**Don't** make it too childish; the owner rejected that outright.",
+      "**Don't** make it generic-bookish: no cream paper, no old serif, no cover carousel under a cute header.",
+      "**Don't** make it too plain: working screens still carry blazes, oat signs and poster-type numbers.",
+      "**Don't** write \"none\" or \"0\" for a review that hasn't happened.",
+      "**Don't** use Big Shoulders Display for sentences, buttons or values."
+    ],
+    "knownGaps": [
+      "The AccentColor asset is still the old green pair (#2E6648 / #8FC9A3), not Theme.accent.",
+      "PRODUCT.md's Stack line says SpriteKit, but the village is a SwiftUI Canvas plus views.",
+      "The Big Shoulders Display OFL licence text isn't bundled with the font yet.",
+      "No Dynamic Type or VoiceOver captures yet."
+    ]
+  }
+}

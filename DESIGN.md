@@ -1,0 +1,297 @@
+---
+name: Fern & Fiction
+description: A genre village drawn as a national-park trail map, printed in six flat silkscreen inks.
+colors:
+  pine: "#2F4A3A"
+  marigold: "#E7A23B"
+  rust: "#C6553A"
+  lake: "#7FA6B5"
+  oat: "#F2E6C9"
+  charcoal: "#1B1F1D"
+  ground-day: "#E4ECE6"
+  ground-dusk: "#161B18"
+  plate-day: "#FBF8F0"
+  plate-dusk: "#222D27"
+  ink-soft-day: "#4A5A50"
+  ink-soft-dusk: "#B9C2B3"
+  meadow-day: "#DCE4CF"
+  contour-day: "#C2CFB6"
+  ridge-far-day: "#5E8798"
+  meadow-dusk: "#18211C"
+  contour-dusk: "#26332C"
+  ridge-far-dusk: "#3B5566"
+  sky-dusk: "#26364A"
+  wall-dusk: "#3A4A42"
+  roof-dusk: "#8A3F2C"
+typography:
+  display:
+    fontFamily: "Big Shoulders Display, SF Pro Compressed Black"
+    fontSize: "60pt"
+    fontWeight: 800
+  headline:
+    fontFamily: "Big Shoulders Display, SF Pro Compressed Black"
+    fontSize: "44pt"
+    fontWeight: 800
+  title:
+    fontFamily: "Big Shoulders Display, SF Pro Compressed Black"
+    fontSize: "34pt"
+    fontWeight: 800
+  sign:
+    fontFamily: "Big Shoulders Display, SF Pro Compressed Black"
+    fontSize: "22pt"
+    fontWeight: 800
+  stop-number:
+    fontFamily: "Big Shoulders Display, SF Pro Compressed Black"
+    fontSize: "24pt"
+    fontWeight: 800
+  body:
+    fontFamily: "SF Pro Text"
+    fontSize: "17pt"
+    fontWeight: 400
+  body-strong:
+    fontFamily: "SF Pro Text"
+    fontSize: "17pt"
+    fontWeight: 600
+  secondary:
+    fontFamily: "SF Pro Text"
+    fontSize: "15pt"
+    fontWeight: 400
+  label:
+    fontFamily: "SF Pro Text"
+    fontSize: "13pt"
+    fontWeight: 500
+  caption:
+    fontFamily: "SF Pro Text"
+    fontSize: "12pt"
+    fontWeight: 500
+rounded:
+  sign: "2px"
+  capsule: "999px"
+spacing:
+  xs: "6px"
+  sm: "8px"
+  md: "12px"
+  lg: "14px"
+  xl: "20px"
+components:
+  signboard:
+    backgroundColor: "{colors.oat}"
+    textColor: "{colors.charcoal}"
+    typography: "{typography.sign}"
+    rounded: "{rounded.sign}"
+    padding: "7px 10px"
+    height: "44px"
+  trail-end-sign:
+    backgroundColor: "{colors.oat}"
+    textColor: "{colors.charcoal}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sign}"
+    padding: "8px 14px"
+    width: "260px"
+  cottage-header:
+    backgroundColor: "{colors.oat}"
+    textColor: "{colors.charcoal}"
+    typography: "{typography.title}"
+  blaze-plate:
+    backgroundColor: "{colors.oat}"
+    size: "28px"
+  list-row-day:
+    backgroundColor: "{colors.plate-day}"
+    textColor: "{colors.charcoal}"
+    typography: "{typography.body-strong}"
+  list-row-dusk:
+    backgroundColor: "{colors.plate-dusk}"
+    textColor: "{colors.oat}"
+    typography: "{typography.body-strong}"
+  stop-number-day:
+    textColor: "{colors.rust}"
+    typography: "{typography.stop-number}"
+  stop-number-dusk:
+    textColor: "{colors.marigold}"
+    typography: "{typography.stop-number}"
+  here-badge:
+    backgroundColor: "{colors.marigold}"
+    textColor: "{colors.charcoal}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.capsule}"
+    padding: "3px 8px"
+  here-pin:
+    backgroundColor: "{colors.marigold}"
+    textColor: "{colors.charcoal}"
+    size: "22px"
+  sample-banner:
+    backgroundColor: "{colors.oat}"
+    textColor: "{colors.charcoal}"
+    typography: "{typography.label}"
+---
+
+# Design System: Fern & Fiction
+
+## Overview
+
+**Creative North Star: "The Trailhead Map"**
+
+The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. The home tab is a poster you scroll through: a sky band with a marigold sun and the title set in poster type, three stacked ridge bands, then a long meadow where a dashed trail switchbacks past nine cottages, each with a painted blaze and a park signpost. It refuses the category default of a cover carousel under a cute header illustration.
+
+Everything the app draws is printed, not rendered: flat ink areas, hard edges, no gradients, no shadows. Light mode is the day valley; dark mode is the same valley at dusk with lit windows and a marigold trail. The screens the map opens (cottage, book, browse) are working screens and keep iOS inset-grouped list conventions, carrying the world through ink-tinted grounds, oat signboards, blazes and poster-type stop numbers rather than through illustration.
+
+The owner has rejected three failure modes outright: too childish, too generic-bookish (cream paper with an old serif) and too plain. The poster face and the flat inks keep it adult and graphic; the trail map keeps it from being plain; keeping oat off the ground keeps it from being cream paper.
+
+**Key Characteristics:**
+- Six silkscreen inks, plus screens and overprints of those inks; never a new hue.
+- Flat ink only: no gradients, blur or shadows in anything the app draws.
+- Big Shoulders Display as the signpost voice; SF for every other word.
+- Genres are trail blazes: one ink plus one shape, so no two trails look alike.
+- Day valley in light mode, dusk valley in dark mode.
+- Honest data: missing review data is shown as missing, and the sample shelf is labelled.
+
+## Colors
+
+Six flat silkscreen inks printed straight onto the screen, with a handful of screens and overprints for the valley and the list grounds.
+
+### Primary
+- **Pine** (pine): the backbone ink. Near ridge, trees, day cottage windows, the Fantasy and Literary blazes, and the control tint by day (`Theme.accent` light).
+- **Marigold** (marigold): the one warm signal. The sun, the "you are here" pin and badge, the Romantasy blaze, the dusk trail, dusk lit windows, stop numbers at dusk, and the control tint at dusk (`Theme.accent` dark).
+
+### Secondary
+- **Rust** (rust): the trail by day, day roofs, stop numbers by day (`Theme.trail` light), and the Romance and Historical blazes.
+- **Lake** (lake): the day sky, and the Science Fiction and Young Adult blazes.
+
+### Neutral
+- **Oat** (oat): signboards, blaze plates, the cottage header row, the sample banner, the trail-end sign, and day cottage walls. Also the body-text colour at dusk (`Theme.ink` dark) and the dusk title.
+- **Charcoal** (charcoal): body text by day (`Theme.ink` light), all text on oat in both modes, doors, the day title, signpost stakes by day, and the Mystery and Horror blazes.
+- **Ground** (ground-day / ground-dusk): the screen ground behind every list: a pale pine screen by day, near-charcoal pine at dusk.
+- **Plate** (plate-day / plate-dusk): list rows on that ground: a very light oat screen by day, a pine-charcoal overprint at dusk.
+- **Ink Soft** (ink-soft-day / ink-soft-dusk): secondary text (author and year, book counts, placeholder lines), tinted from pine rather than grey.
+
+### Valley tints (the palette exception)
+
+Six inks: pine, marigold, rust, lake, oat, charcoal. The valley also prints screens and overprints of those inks, never new hues: meadow and contours are pine screens (meadow-day / contour-day by day, meadow-dusk / contour-dusk at dusk); the far ridge is a lake overprint (ridge-far-day / ridge-far-dusk); the dusk sky, walls and roofs are lake, pine and rust overprinted with charcoal (sky-dusk, wall-dusk, roof-dusk). The list ground, plate and ink-soft roles follow the same logic. Oat is never the ground, because the owner asked for no cream paper; it is kept for signboards, blaze plates, blazes and day cottage walls. No gradients, blur or shadows.
+
+Of the tints, sky-dusk drifts furthest from its parent (it reads bluer than lake). It is a recorded dusk value, not a licence for more blues.
+
+### Named Rules
+**The Six Inks Rule.** Every colour on screen is one of the six inks or a screen or overprint of one. If a new value can't be named as "X screened" or "X over charcoal", it does not ship.
+
+**The Oat Is for Signs Rule.** Oat is never a screen ground and never a full-bleed background. It marks things you read off a post: signboards, plates, blazes, banners.
+
+**The Signs Don't Change at Dusk Rule.** Signboards stay oat with charcoal text in both modes; the valley around them changes. Only the signpost stake changes colour (charcoal by day, oat at dusk, from the valley title colour).
+
+## Typography
+
+**Display Font:** Big Shoulders Display, variable, weight 800 (SIL Open Font License; bundled as `big-shoulders-display-latin.woff2` in `FernFiction/Resources/Fonts`), falling back to SF Compressed Black if it fails to load.
+**Body Font:** SF Pro, through iOS text styles.
+
+**Character:** A tall, condensed park-signpost face against the plain system voice. The poster face is the sign; SF is the information.
+
+### Hierarchy
+- **Display** (800, 60pt, scaled relative to Large Title): "Fern & Fiction" in the village poster header only.
+- **Headline** (800, 44pt): the title row at the top of the List (trail index) view.
+- **Title** (800, 34pt): the trail name on a cottage screen's oat header row, beside a 44pt blaze.
+- **Sign** (800, 22pt, scaled relative to Headline): the genre name on a cottage signboard; one line, shrinks to 70% before truncating.
+- **Stop number** (800, 24pt, scaled relative to Headline): the numbered stops down a cottage's book list, in the trail colour.
+- **Body** (SF `.headline` for titles, default body for values): book titles, trail names in lists, labelled values.
+- **Secondary** (SF `.subheadline`): author and year, book counts, the poster subtitle (medium weight).
+- **Label** (SF `.footnote`): the sample banner and trail-end sign.
+- **Caption** (SF `.caption`, medium/semibold): the book count on a signboard and the "You are here" badge.
+
+### Named Rules
+**The Signpost Voice Rule.** Big Shoulders Display is used for the title, signboards, trail names and stop numbers only. Every sentence, label, value and control is SF.
+
+**The Scales With the Reader Rule.** Poster type is passed through `UIFontMetrics` against a matching text style, so it grows with Dynamic Type like the SF around it. Never set a fixed poster size outside `Font.poster`.
+
+## Layout
+
+The Wander view is one tall scrolling canvas sized from the screen width. The sky band runs 0–460pt, the meadow's near hill line sits at ~400pt, and the trail starts at the trailhead (centre, 406pt). Cottages alternate left (27% of width) and right (73%), starting at 500pt and spaced 196pt apart; the canvas is first stop + 8 × 196 + 230pt tall. The main trail passes 32pt to the far side of centre at each cottage, holds its line for 126pt beside it, then crosses the valley; a short spur bends into each cottage door. Signposts hang under the house toward the outer edge, away from the trail, and each marker is 168pt wide, clamped 12pt inside the screen edges. Contour lines repeat every 98pt; pine stands sit on the side of the valley each cottage isn't on. The title block is inset 20pt and starts 124pt from the top, under the Wander / List segmented picker (200pt wide) in the navigation bar.
+
+The working screens use standard inset-grouped lists on the ground colour, with plate-coloured rows. Spacing inside rows steps through 6, 8, 12 and 14pt; sign padding is 7 × 10pt.
+
+## Elevation & Depth
+
+The system is flat. Nothing the app draws has a shadow, blur or gradient. Depth on the map comes from stacked flat bands, front to back: meadow, near ridge (pine), far ridge (lake overprint), sky, with the sun tucked behind the far ridge. On list screens depth is one tonal step: plate rows on a ground. System chrome (navigation bar, tab bar, segmented control) keeps its stock iOS materials and is not restyled.
+
+### Named Rules
+**The Silkscreen Rule.** Every drawn surface is a flat ink area with a hard edge. Separation comes from a change of ink, never from a shadow or a fade.
+
+## Shapes
+
+Signs are nearly square-cornered (2px radius): signboards, the trail-end sign. Blaze plates round their corners at 8% of their size. Houses, ridges, trees and blazes are built from hard primitives: triangles, rectangles, circles, a 45° diamond and twin bars. The trail is a 4pt round-capped dash (10 on, 9 off); contours are 1.5pt strokes. The only fully rounded shapes are the HerePin head and the "You are here" capsule badge. List rows take the system inset-grouped radius.
+
+## Components
+
+### Signboard (cottage marker)
+Park sign hung under a house. The whole marker (house plus sign) is one button.
+- **Shape:** oat board, 2px radius, min height 44pt, padded 7 × 10pt, on a 4 × 12pt stake.
+- **Content:** an unplated 26pt blaze, the genre name in Sign type, and "N books" in caption medium at 75% charcoal.
+- **Press:** scales to 0.96 with a 0.15s ease-out.
+- **Accessibility:** decorative parts hidden; one label, "Romance cottage, 1 book, you are here".
+
+### Blaze and BlazeView
+The genre's painted trail marker, one ink plus one shape. On its own oat plate in lists and on dark grounds (default 28pt, mark inset 20%); painted straight onto a signboard that is already oat (`plated: false`, inset 8%). Always hidden from VoiceOver, because the genre name sits beside it.
+
+| Genre | Mark | Ink |
+|---|---|---|
+| Romance | circle | rust |
+| Romantasy | diamond | marigold |
+| Fantasy | triangle | pine |
+| Mystery & Thriller | square | charcoal |
+| Science Fiction | circle | lake |
+| Literary | twin bars | pine |
+| Horror | triangle | charcoal |
+| Historical | square | rust |
+| Young Adult | diamond | lake |
+
+No two genres share both mark and ink. Trail names read "<Genre> Trail".
+
+### Trail and its draw
+The dashed main trail and spurs, in rust by day and marigold at dusk. On first view the trail draws itself down the valley: `trim` from 0 to 1 over 1.8s with `timingCurve(0.16, 1, 0.3, 1)`. Under Reduce Motion it appears fully drawn with no animation. It draws once per view lifetime.
+
+### HerePin
+A marigold map pin (22pt head with a charcoal dot, 12 × 9pt point) sitting over the house of the last cottage visited. In the List view the same fact is a marigold capsule badge reading "You are here" in charcoal caption semibold.
+
+### TrailEndSign
+An oat sign (2px radius, 8 × 14pt padding, max 260pt wide) at the bottom of the trail in footnote medium charcoal. While the catalog is the sample it reads "End of the trail. These are sample books while the catalog is built."; with the live catalog, "End of the trail. More cottages as the catalog grows."
+
+### Cottage screen
+An oat header row with a plated 44pt blaze and the trail name in Title type, then a "N stops" section of plate rows, each led by its stop number in Poster type, rust by day and marigold at dusk. Opening a cottage records it as "you are here".
+
+### Book detail
+Plate rows on the ground: the title (SF title2 bold), author and first-published year, the trail with its blaze, then a "Before you read" section with Spice and Content warnings. A missing review reads "Not yet reviewed", never "none"; a reviewed book with no warnings reads "None noted".
+
+### Browse
+A searchable list of plate rows, each with a 24pt plated blaze and a book row. The system "no results" view handles empty searches.
+
+### Sample banner
+An oat row with a leaf symbol and footnote charcoal text, shown at the top of the List view and Browse (when not searching) while the catalog is a sample. On Wander the trail-end sign carries the same fact ("These are sample books while the catalog is built."); the sky stays clear of body text.
+
+### Navigation
+A four-tab `TabView` (Village, Browse, Library, Profile) with SF Symbols, tinted with `Theme.accent`: pine by day, marigold at dusk. The Village tab's navigation bar holds the Wander / List segmented picker; the choice persists. List is the plain trail index and the VoiceOver-friendly way through the village.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** draw every new surface from the six inks, or from a screen or overprint of one that you can name.
+- **Do** keep signboards oat with charcoal text, 2px radius, in both modes.
+- **Do** give every new genre a blaze whose mark-and-ink pair is unused.
+- **Do** set the title, signs, trail names and stop numbers in Big Shoulders Display through `Font.poster`, and everything else in SF text styles.
+- **Do** ship a dusk value for every day value: light mode is the day valley, dark mode the dusk valley.
+- **Do** show unreviewed spice and warnings as "Not yet reviewed", and label the sample catalog on Wander, List and Browse.
+- **Do** keep the trail draw at 1.8s `timingCurve(0.16, 1, 0.3, 1)` and skip it under Reduce Motion.
+- **Do** keep a List equivalent for anything added to the Wander map.
+
+### Don't:
+- **Don't** add gradients, blur or shadows to anything the app draws.
+- **Don't** use oat, or any cream, as a screen ground; no cream-paper look.
+- **Don't** introduce a hue that isn't one of the six inks.
+- **Don't** make it too childish; the owner rejected that outright.
+- **Don't** make it generic-bookish: no cream paper, no old serif, no cover carousel under a cute header.
+- **Don't** make it too plain: working screens still carry blazes, oat signs and poster-type numbers.
+- **Don't** write "none" or "0" for a review that hasn't happened.
+- **Don't** use Big Shoulders Display for sentences, buttons or values.
+
+## Known Gaps
+
+- The `AccentColor` asset is still the old green pair (#2E6648 / #8FC9A3), not `Theme.accent`. Anything that reads the asset instead of the theme tints green.
+- PRODUCT.md's Stack line says SpriteKit, but the village is a SwiftUI `Canvas` plus views.
+- The Big Shoulders Display OFL licence text isn't bundled with the font yet.
+- No Dynamic Type (large accessibility sizes) or VoiceOver captures yet; the review shots cover default size only.
