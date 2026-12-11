@@ -1,0 +1,35 @@
+name: Database
+
+# Applies every migration to a fresh local Supabase Postgres, lints the functions, and runs the pgTAP tests.
+# Runs on Linux (Docker), so it is quick and independent of the iOS build.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Start Postgres and apply migrations
+        run: supabase db start
+
+      - name: Lint database functions
+        run: supabase db lint --level error --fail-on error
+
+      - name: Run pgTAP tests
+        run: supabase test db

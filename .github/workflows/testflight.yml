@@ -3,7 +3,10 @@ name: Test and ship to TestFlight
 on:
   push:
     branches: [main]
+    # Database-only changes are tested by database.yml; they don't need a 20-minute iOS build.
+    paths-ignore: ['supabase/**', '.github/workflows/database.yml']
   pull_request:
+    paths-ignore: ['supabase/**', '.github/workflows/database.yml']
   workflow_dispatch:
 
 concurrency:
