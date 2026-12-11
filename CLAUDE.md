@@ -1,3 +1,97 @@
+# Fern & Fiction: project handbook for Claude Code
+
+Claude Code loads this file at the start of every session in this folder. Read it first, then the doc for the task.
+
 Before building or changing UI, read DESIGN.md.
 
-Product principles are in PRODUCT.md; layout and data invariants, with their proofs and tests, are in INVARIANTS.md.
+## What this is
+
+A native iPhone app (SwiftUI, iOS 17+) for finding books. The home screen is an illustrated trail map: a valley with
+nine cottages, one per genre, joined by a dashed trail. Tap a cottage to go inside and see its books; each book has a
+page with honest spice and content-warning status ("Not yet reviewed", never "none"). Goal: public App Store launch.
+
+- Repo: `keyz-crypto/fern-and-fiction` (private), branch `main`. Folder: `C:\Users\swagg\Documents\fern-and-fiction`.
+- Origin: the "Fern & Fiction roadmap" whiteboard on claude.ai, turned into ROADMAP.md (9 phases, each with a gate).
+
+## Docs (read the one your task needs)
+
+| File | What it holds |
+|---|---|
+| PRODUCT.md | Users, purpose, the five product principles (honest data, guests first, play stays play, reader in charge, legitimate links only) |
+| ROADMAP.md | The 9 phases, their gates and a checklist of progress |
+| DECISIONS.md | Phase 0 decisions (data sources, Supabase, taxonomy...), each Proposed or Decided |
+| DESIGN.md | The Trailhead Map design system: six inks, two fonts, components, and taste rules the owner set. Binding for UI work |
+| INVARIANTS.md | Layout and data invariants with proofs, the tests that check them, and every counterexample found |
+| `.impeccable/` | Design tokens sidecar (`design.json`), the village surface brief, saved audit reports |
+| `design/` | Contact sheets of the latest simulator screenshots (`draft-day.png`, `draft-dusk.png`, `draft-seasons.png`) |
+
+## Code map
+
+| File | Contents |
+|---|---|
+| `FernFiction/App/FernFictionApp.swift` | App entry; loads the bundled sample catalog |
+| `FernFiction/Model/Book.swift` | `Book`, `Genre` (9 cases), `SpiceLevel`; `spice`/`warnings` are `nil` until reviewed |
+| `FernFiction/Model/Catalog.swift` | Catalog with indexes built once at load; `search` folds case/accents (ß→ss); `ReaderSortKey` (strict total order) |
+| `FernFiction/Views/RootView.swift` | Tab shell (Village, Browse, Library, Profile), cottage screen, Browse, Book page, `FactRow`, `Unmapped` dashed outline |
+| `FernFiction/Views/VillageView.swift` | Wander/List switch, `Season`, `Valley` palettes, `TrailLayout` geometry, map drawing, `CottageMarker` (door animation), `Signboard`, `SignPlate`, trail index |
+| `FernFiction/Views/CottageInterior.swift` | Inside-the-cottage header: sign, window onto the valley, one spine per book |
+| `FernFiction/Views/Theme.swift` | Colour tokens, `Font.poster` (Big Shoulders) and `Font.reading` (Libre Franklin), blazes |
+| `FernFiction/Resources/` | `sample-catalog.json` (16 real books, labelled as a sample) and the two OFL fonts |
+| `FernFictionTests/` | Property tests (`PropertyTesting.swift` kit), catalog/trail/colour/style/season tests, benchmarks |
+| `project.yml` | XcodeGen spec (no `.xcodeproj` in git) |
+| `.github/workflows/testflight.yml` | CI: generate, test, screenshots, TestFlight upload (skipped until Apple secrets exist) |
+
+## How to build and verify (the machine is Windows: no Xcode, no simulator)
+
+Every check runs on GitHub Actions (macOS 15). Commit, push to `main`, then watch the run; tests take about 20 minutes.
+
+```sh
+git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -q
+ID=$(gh run list --limit 1 --json databaseId -q '.[0].databaseId')
+gh run watch $ID --exit-status
+gh run view $ID --log | sed 's/^[^\t]*\t[^\t]*\t[^ ]* //' | grep -E "Executed [0-9]+ tests, with|error:"
+gh run download $ID -n screenshots -D .impeccable/review/shots
+```
+
+- A newer push cancels the older run.
+- A property test failure prints `Replay with PROPERTY_SEED=<n>`; the seed reproduces it exactly.
+- Screenshot launch arguments: `-screen village|village-mid|village-end|list|cottage|book|browse`, `-season spring|summer|autumn|winter`,
+  `-lastCottage <genre>`. The workflow shoots every screen in light and dark, plus each season.
+- Python with Pillow (for contact sheets): `C:/Users/swagg/AppData/Local/Programs/Python/Python313/python.exe`.
+
+## Rules that the build enforces
+
+- `StyleRuleTests` fail on SF text styles (`.font(.body)`, `.headline`...), `.system` fonts, Inter/Roboto, emoji, or `Color(hex:)`
+  outside `Theme.swift` and `struct Valley`. Use `Font.reading` / `Font.poster` and Theme tokens.
+- `ValleyColorTests` check 3:1 contrast for every map graphic in all eight palettes (`Valley.all`: day and dusk x four seasons).
+  A new palette colour must pass them.
+- `TrailPropertyTests` check the trail geometry at 15 device widths and every Dynamic Type size; keep `TrailLayout` changes inside them.
+- A bug you fix gets a test that would have caught it; a new invariant gets a row in INVARIANTS.md.
+
+## Where the project stands (2026-12-11)
+
+- Phase 0 (discovery) and Phase 1 (foundation and look): done.
+- Phase 2 (woodland world): cottages, door animation, interiors and seasons done. Left: audio (off by default, needs
+  recorded sounds with rights: no placeholders), and the gate check on a real device (VoiceOver, iPad hardware keyboard,
+  Reduce Motion).
+- Next: Phase 3, catalog and search (Supabase schema, Open Library / Google Books import jobs run server-side).
+- 37 tests, all passing on the last run.
+
+## Waiting on the owner
+
+1. Apple keys as GitHub secrets (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`) and the `BUNDLE_ID` variable,
+   so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
+2. Confirm the Proposed rows in DECISIONS.md before Phase 3.
+
+## Known gaps
+
+- `AccentColor` asset is still the old green; the app tints from `Theme.accent` instead.
+- The OFL licence texts for Big Shoulders Display and Libre Franklin are not bundled yet (required before launch).
+- `Font.poster`/`Font.reading` scale with the phone's text size but ignore SwiftUI's `dynamicTypeSize` environment.
+- No iPad or landscape layout yet; dusk doors are 1.8:1 against their walls (not covered by the 3:1 rule).
+
+## Working with the owner
+
+- Keep replies short: result first, a few bullets at most.
+- Pushing to `main` to get CI results is the normal workflow here. Ask before anything else outward-facing.
+- Never commit secrets. Do not bring back SpriteKit for the village (VoiceOver and Dynamic Type can't reach it).
