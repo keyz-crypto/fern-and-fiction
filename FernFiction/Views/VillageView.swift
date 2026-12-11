@@ -82,7 +82,7 @@ struct TrailLayout {
     /// Where the main trail passes cottage i: on the far side of the valley's middle from the cottage,
     /// so it never runs under the signpost hanging below the house.
     func junction(_ i: Int) -> CGPoint {
-        CGPoint(x: width * 0.5 + (isLeft(i) ? 32 : -32), y: door(i).y)
+        CGPoint(x: width * 0.5 + (isLeft(i) ? 32 : -32), y: door(i).y - 26)
     }
 
     /// The main trail: down from the trailhead, past each junction, to the trail's end.
@@ -95,7 +95,7 @@ struct TrailLayout {
                        control2: CGPoint(x: first.x, y: (trailhead.y + first.y) / 2))
             for i in Genre.allCases.indices {
                 let j = junction(i)
-                let hold = CGPoint(x: j.x, y: j.y + 100)
+                let hold = CGPoint(x: j.x, y: j.y + 126)
                 let drift: CGFloat = isLeft(i) ? 7 : -7
                 p.addCurve(to: hold, control1: CGPoint(x: j.x + drift, y: j.y + 34),
                            control2: CGPoint(x: j.x - drift, y: j.y + 66))
@@ -111,7 +111,8 @@ struct TrailLayout {
         Path { p in
             for i in Genre.allCases.indices {
                 let j = junction(i), d = door(i)
-                p.move(to: CGPoint(x: j.x, y: j.y - 30))
+                // Leaves where the trail runs straight down, so the branch is smooth, then bends into the door.
+                p.move(to: j)
                 p.addQuadCurve(to: d, control: CGPoint(x: j.x, y: d.y))
             }
         }
@@ -152,13 +153,13 @@ struct TrailMapView: View {
                         ForEach(Array(Genre.allCases.enumerated()), id: \.element) { i, genre in
                             CottageMarker(genre: genre, count: catalog.books(in: genre).count, valley: valley,
                                           isHere: genre == here, leftSide: layout.isLeft(i)) { open(genre) }
-                                .position(markerCentre(layout, i))
                                 .id("cottage-\(i)")
+                                .position(markerCentre(layout, i))
                         }
 
                         TrailEndSign(valley: valley)
-                            .position(x: layout.trailEnd.x, y: layout.trailEnd.y + 26)
                             .id("trail-end")
+                            .position(x: layout.trailEnd.x, y: layout.trailEnd.y + 26)
                     }
                     .frame(width: geo.size.width, height: layout.height)
                 }
