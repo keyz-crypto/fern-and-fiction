@@ -66,15 +66,9 @@ struct CottageView: View {
     var body: some View {
         List {
             Section {
-                HStack(spacing: 14) {
-                    BlazeView(blaze: genre.blaze, size: 44)
-                    Text(genre.trailName)
-                        .font(.poster(34))
-                        .foregroundStyle(Theme.charcoal)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .padding(.vertical, 6)
-                .listRowBackground(Theme.oat)
+                CottageInterior(genre: genre, bookCount: books.count)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Theme.pine)
             }
             Section(books.count == 1 ? "1 stop" : "\(books.count) stops") {
                 if books.isEmpty {

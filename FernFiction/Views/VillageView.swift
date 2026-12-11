@@ -36,10 +36,65 @@ struct VillageView: View {
 
 // MARK: - Wander: the trail map
 
-/// Ink assignments for the valley by day (light mode) and at dusk (dark mode).
+/// The valley's season. It follows the calendar, flipped for southern-hemisphere regions; the `season`
+/// default (`-season winter` at launch) overrides it for screenshots.
+enum Season: String, CaseIterable {
+    case spring, summer, autumn, winter
+
+    /// Regions that lie mostly south of the equator, where December is summer.
+    static let southernRegions: Set<String> = ["AR", "AU", "BO", "BR", "BW", "CL", "FJ", "LS", "MG", "MZ", "NA",
+                                                "NZ", "PE", "PY", "SZ", "UY", "ZA", "ZM", "ZW"]
+
+    static func at(_ date: Date, calendar: Calendar = .current, southern: Bool = false) -> Season {
+        let month = calendar.component(.month, from: date)
+        let north: Season = switch month {
+        case 3...5: .spring
+        case 6...8: .summer
+        case 9...11: .autumn
+        default: .winter
+        }
+        guard southern else { return north }
+        return switch north { case .spring: .autumn; case .summer: .winter; case .autumn: .spring; case .winter: .summer }
+    }
+
+    static var current: Season {
+        if let pinned = UserDefaults.standard.string(forKey: "season").flatMap(Season.init) { return pinned }
+        return at(Date(), southern: southernRegions.contains(Locale.current.region?.identifier ?? ""))
+    }
+}
+
+/// Ink assignments for the valley by day (light mode) and at dusk (dark mode), in each season.
 struct Valley {
-    let sky, sun, ridgeFar, ridgeMid, meadow, contour, tree, trail, wall, roof, window, door, title: Color
-    let sunY: CGFloat
+    var sky, sun, ridgeFar, ridgeMid, meadow, contour, tree, trail, wall, roof, window, door, title: Color
+    var sunY: CGFloat
+    /// Spring: flower dots in the meadow, in these inks by turn.
+    var flowers: [Color] = []
+    /// Autumn: pines take these inks by turn.
+    var treeTints: [Color] = []
+    /// Winter: snow caps on the ridge peaks.
+    var snow: Color? = nil
+
+    func tree(_ k: Int) -> Color { treeTints.isEmpty ? tree : treeTints[k % treeTints.count] }
+
+    static func of(_ season: Season, atDusk: Bool) -> Valley {
+        var v = atDusk ? Valley.dusk : Valley.day
+        switch season {
+        case .summer: break
+        case .spring: v.flowers = atDusk ? [Theme.marigold] : [Theme.rust, Theme.marigold]
+        case .autumn: v.treeTints = atDusk ? [v.roof, v.tree, Theme.marigold, v.tree] : [Theme.rust, Theme.pine, Theme.marigold]
+        case .winter:
+            v.snow = Theme.oat
+            // Lake screened over the meadow: snow light by day, moonlit blue-black at dusk.
+            v.meadow = atDusk ? Color(hex: 0x172024) : Color(hex: 0xE6EDEF)
+            v.contour = atDusk ? Color(hex: 0x26323A) : Color(hex: 0xCAD8DD)
+        }
+        return v
+    }
+
+    /// Every palette the app can show, for the contrast tests.
+    static var all: [(name: String, valley: Valley)] {
+        Season.allCases.flatMap { s in [("\(s) day", of(s, atDusk: false)), ("\(s) dusk", of(s, atDusk: true))] }
+    }
 
     static let day = Valley(
         sky: Color(hex: 0x7FA6B5), sun: Theme.marigold, ridgeFar: Color(hex: 0x5E8798), ridgeMid: Theme.pine,
@@ -191,7 +246,7 @@ struct TrailMapView: View {
     private static let trailStroke = StrokeStyle(lineWidth: 4, lineCap: .round, dash: [10, 9])
 
     var body: some View {
-        let valley = scheme == .dark ? Valley.dusk : Valley.day
+        let valley = Valley.of(.current, atDusk: scheme == .dark)
         GeometryReader { geo in
             let layout = TrailLayout(width: geo.size.width, boardHeight: boardHeight)
             ScrollViewReader { proxy in
@@ -274,8 +329,30 @@ struct ValleyBackdrop: View {
             let r = Self.sunRadius
             ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: Self.skyHeight)), with: .color(valley.sky))
             ctx.fill(Path(ellipseIn: CGRect(x: w * Self.sunX - r, y: valley.sunY - r, width: 2 * r, height: 2 * r)), with: .color(valley.sun))
+            // Winter: a cap on each peak, its lower edge cut in a zigzag like a printed snowline.
+            func snowCaps(_ pts: [(CGFloat, CGFloat)]) {
+                guard let snow = valley.snow else { return }
+                for k in 1..<(pts.count - 1) where pts[k].1 < pts[k - 1].1 && pts[k].1 < pts[k + 1].1 {
+                    let peak = CGPoint(x: pts[k].0 * w, y: pts[k].1)
+                    func toward(_ q: (CGFloat, CGFloat)) -> CGPoint {
+                        CGPoint(x: peak.x + (q.0 * w - peak.x) * 0.34, y: peak.y + (q.1 - peak.y) * 0.34)
+                    }
+                    let l = toward(pts[k - 1]), r = toward(pts[k + 1])
+                    var cap = Path()
+                    cap.move(to: peak)
+                    cap.addLine(to: r)
+                    cap.addLine(to: CGPoint(x: (peak.x + r.x) / 2, y: r.y - 4))
+                    cap.addLine(to: CGPoint(x: peak.x, y: max(l.y, r.y) + 1))
+                    cap.addLine(to: CGPoint(x: (peak.x + l.x) / 2, y: l.y - 4))
+                    cap.addLine(to: l)
+                    cap.closeSubpath()
+                    ctx.fill(cap, with: .color(snow))
+                }
+            }
             ctx.fill(ridge(Self.farRidge, bottom: Self.skyHeight), with: .color(valley.ridgeFar))
+            snowCaps(Self.farRidge)
             ctx.fill(ridge(Self.midRidge, bottom: Self.skyHeight), with: .color(valley.ridgeMid))
+            snowCaps(Self.midRidge)
 
             // The meadow's top edge is the near hill line.
             var meadow = Path()
@@ -304,7 +381,10 @@ struct ValleyBackdrop: View {
             }
 
             // Pine stands on the side of the valley each cottage isn't on.
+            var treeCount = 0
             func pine(_ x: CGFloat, _ base: CGFloat, _ h: CGFloat) {
+                let ink = valley.tree(treeCount)
+                treeCount += 1
                 for tier in 0..<2 {
                     let top = base - h + CGFloat(tier) * h * 0.32
                     let half = h * (0.26 + CGFloat(tier) * 0.08)
@@ -313,10 +393,12 @@ struct ValleyBackdrop: View {
                     t.addLine(to: CGPoint(x: x + half, y: top + h * 0.5))
                     t.addLine(to: CGPoint(x: x - half, y: top + h * 0.5))
                     t.closeSubpath()
-                    ctx.fill(t, with: .color(valley.tree))
+                    ctx.fill(t, with: .color(ink))
                 }
-                ctx.fill(Path(CGRect(x: x - 2.5, y: base - h * 0.18, width: 5, height: h * 0.18)), with: .color(valley.tree))
+                ctx.fill(Path(CGRect(x: x - 2.5, y: base - h * 0.18, width: 5, height: h * 0.18)), with: .color(ink))
             }
+            // Spring: a scatter of flowers below each pine stand, away from the cottages.
+            let petals: [(CGFloat, CGFloat)] = [(-30, 44), (-12, 52), (6, 46), (22, 56), (-20, 62), (34, 48), (0, 64)]
             for i in Genre.allCases.indices {
                 let h = layout.house(i)
                 let side: CGFloat = layout.isLeft(i) ? 0.86 : 0.14
@@ -324,6 +406,11 @@ struct ValleyBackdrop: View {
                 pine(w * side, baseY, 46)
                 pine(w * side + (layout.isLeft(i) ? -26 : 26), baseY + 18, 36)
                 pine(w * side + (layout.isLeft(i) ? 18 : -18), baseY + 30, 30)
+                for (k, (dx, dy)) in petals.enumerated() where !valley.flowers.isEmpty {
+                    let c = CGPoint(x: w * side + dx, y: baseY + dy)
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3, y: c.y - 3, width: 6, height: 6)),
+                             with: .color(valley.flowers[(i + k) % valley.flowers.count]))
+                }
             }
         }
         .frame(width: layout.width, height: layout.height)
@@ -359,11 +446,29 @@ struct CottageMarker: View {
     let leftSide: Bool
     let open: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var doorOpen = false
+
+    /// The door swings open onto a lit room, then the cottage screen slides in. Under Reduce Motion the
+    /// screen opens at once.
+    private func enter() {
+        guard !doorOpen else { return }
+        guard !reduceMotion else { open(); return }
+        withAnimation(.easeOut(duration: 0.24)) { doorOpen = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { open() }
+        // Shut it again once the cottage screen has covered the map, so it is closed when the reader comes back.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) { doorOpen = false }
+        }
+    }
+
     var body: some View {
-        Button(action: open) {
+        Button(action: enter) {
             VStack(alignment: leftSide ? .leading : .trailing, spacing: 6) {
                 ZStack(alignment: .top) {
-                    House(valley: valley)
+                    House(valley: valley, doorOpen: doorOpen)
                         .frame(width: TrailLayout.houseSize.width, height: TrailLayout.houseSize.height)
                     if isHere {
                         HerePin().offset(y: -TrailLayout.pinRise)
@@ -445,6 +550,7 @@ struct MarkerPress: ButtonStyle {
 
 struct House: View {
     let valley: Valley
+    var doorOpen = false
 
     var body: some View {
         GeometryReader { g in
@@ -458,8 +564,13 @@ struct House: View {
                 Rectangle().fill(valley.window)
                     .frame(width: w * 0.18, height: h * 0.18)
                     .offset(x: w * 0.2, y: h * 0.56)
+                // The lit room behind the door, then the door, which folds toward its hinge as it opens.
+                Rectangle().fill(Theme.marigold)
+                    .frame(width: w * 0.18, height: h * 0.32)
+                    .offset(x: w * 0.56, y: h * 0.68)
                 Rectangle().fill(valley.door)
                     .frame(width: w * 0.18, height: h * 0.32)
+                    .scaleEffect(x: doorOpen ? 0.18 : 1, anchor: .leading)
                     .offset(x: w * 0.56, y: h * 0.68)
             }
         }

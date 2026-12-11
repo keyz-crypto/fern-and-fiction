@@ -273,6 +273,20 @@ No two genres share both mark and ink. Trail names read "<Genre> Trail".
 ### Trail and its draw
 The dashed main trail and spurs, in rust by day and marigold at dusk. On first view the trail draws itself down the valley: `trim` from 0 to 1 over 1.8s with `timingCurve(0.16, 1, 0.3, 1)`. Under Reduce Motion it appears fully drawn with no animation. It draws once per view lifetime.
 
+### Door
+Tapping a cottage folds its door toward the hinge (scale to 18% from the leading edge, 0.24s ease-out) onto a marigold doorway, then the cottage screen slides in at 0.28s; the door shuts again, unanimated, once the screen covers the map. Under Reduce Motion the screen opens at once and the door never moves.
+
+### Seasons
+The valley follows the calendar, flipped for southern-hemisphere regions (`Season.current`; `-season` pins one for screenshots). Each season adds one mark, from the six inks only:
+- **Spring:** dots of rust and marigold below each pine stand (marigold at dusk).
+- **Summer:** the valley as designed.
+- **Autumn:** pines take rust, pine and marigold in turn (the dusk roof red, pine and marigold at dusk).
+- **Winter:** oat snow caps with a zigzag snowline on every ridge peak; the meadow becomes lake screened over it (`#E6EDEF` by day, `#172024` at dusk) with matching contours.
+Every season's palette passes the same contrast tests as summer (`Valley.all`).
+
+### Cottage interior
+The head of a cottage screen is the inside of the house (`CottageInterior`): a pine-panelled room (charcoal plank lines every 26pt) that stays pine in both modes; the trail's sign on the wall (`SignPlate`, 36pt blaze, poster 30pt), kept clear of the window and wrapping at large text sizes; a window in an oat frame onto the valley in the current season and light; and a rust shelf over a charcoal floor holding one spine per book (oat, lake, marigold, rust, charcoal in turn, each with a band), as many as fit.
+
 ### HerePin
 A marigold map pin (22pt head with a charcoal dot, 12 × 9pt point) sitting over the house of the last cottage visited. In the List view the same fact is a marigold capsule badge reading "You are here" in charcoal caption semibold.
 
@@ -280,7 +294,8 @@ A marigold map pin (22pt head with a charcoal dot, 12 × 9pt point) sitting over
 An oat sign (2px radius, 8 × 14pt padding, max 260pt wide) at the bottom of the trail in footnote medium charcoal. While the catalog is the sample it reads "End of the trail. These are sample books while the catalog is built."; with the live catalog, "End of the trail. More cottages as the catalog grows."
 
 ### Cottage screen
-An oat header row with a plated 44pt blaze and the trail name in Title type, then a "N stops" section of plate rows, each led by its stop number in Poster type, rust by day and marigold at dusk. Opening a cottage records it as "you are here".
+Opens with the cottage interior (above) as its first row.
+A "N stops" section of plate rows, each led by its stop number in Poster type, rust by day and marigold at dusk. Opening a cottage records it as "you are here".
 
 ### Book detail
 A trail-guide page on the ground, not a grouped list. From the top: the title in the poster face (44pt); the byline in Libre Franklin on one baseline; the book's trail as a village signboard (oat, 2px radius, blaze painted on, a 4×12 post in the title ink); one run of the dashed trail (4pt, dash 10/9, in `Theme.trail`) as the page's only rule; "Before you read" with Spice and Content warnings on a single plate (`Theme.plate`, 2px radius, hairline between rows); "Read, borrow or buy" in a dashed outline. Spacing: 20pt side margins, 16pt header gaps, 24pt around the trail rule, 28pt between sections, 10pt from a section heading to its content. At accessibility text sizes a fact's label and value stack instead of sitting side by side.
@@ -322,6 +337,5 @@ A four-tab `TabView` (Village, Browse, Library, Profile) with SF Symbols, tinted
 ## Known Gaps
 
 - The `AccentColor` asset is still the old green pair (#2E6648 / #8FC9A3), not `Theme.accent`. Anything that reads the asset instead of the theme tints green.
-- PRODUCT.md's Stack line says SpriteKit, but the village is a SwiftUI `Canvas` plus views.
 - The Big Shoulders Display and Libre Franklin OFL licence texts aren't bundled with the fonts yet.
 - No Dynamic Type (large accessibility sizes) or VoiceOver captures yet; the review shots cover default size only.

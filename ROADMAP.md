@@ -29,7 +29,13 @@ Scaffold, design tokens, logo, nav shell, day and night themes, village prototyp
 
 ### Phase 2 · Woodland world
 Clickable cottages, door animation, interiors, seasons, audio off by default.
-- **(iOS)** SpriteKit scene inside `SpriteView`; one cottage per genre
+- **(iOS)** ~~SpriteKit scene inside `SpriteView`~~ The village stays SwiftUI (Canvas plus views): SpriteKit nodes are invisible to VoiceOver and ignore Dynamic Type, and this phase's gate is VoiceOver, keyboard and Reduce Motion. One cottage per genre
+- [x] Clickable cottages (every cottage is one button with a full VoiceOver label)
+- [x] Door animation: the door folds open onto a lit room before the cottage screen slides in; skipped under Reduce Motion
+- [x] Interiors: each cottage screen opens inside the house, with the trail's sign, a window onto the valley and one book spine per book
+- [x] Seasons: the valley follows the calendar (flipped south of the equator): spring flowers, autumn trees, winter snow and a snowy meadow
+- [ ] Audio, off by default: waits for recorded sounds we have the rights to; no placeholder sounds
+- [ ] Gate check on a device: VoiceOver, hardware keyboard (iPad) and Reduce Motion
 - **(iOS)** The whiteboard's "mobile list view" becomes the accessible list alternative to the village (VoiceOver, Reduce Motion, Dynamic Type)
 
 **Gate:** works with VoiceOver, keyboard (iPad/hardware keyboard) and Reduce Motion.

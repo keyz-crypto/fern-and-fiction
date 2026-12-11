@@ -15,7 +15,7 @@ The ten "your decision" items from the roadmap whiteboard, plus the ones already
 | Phase | Decision | Proposal | Why |
 |---|---|---|---|
 | 0 | Book data provider | Open Library as the base (open data, covers); Google Books API to fill gaps | Both allow app use; Goodreads has no public API; Amazon data is restricted |
-| 0 | Tech stack and hosting | SwiftUI + SpriteKit app; Supabase for Postgres, auth (Apple, Google, email), row-level security, Edge Functions and storage | One service covers database, sign-in and jobs; official `supabase-swift` SDK; free tier until launch |
+| 0 | Tech stack and hosting | SwiftUI app (the village is drawn in SwiftUI, not SpriteKit, so VoiceOver and Dynamic Type reach it); Supabase for Postgres, auth (Apple, Google, email), row-level security, Edge Functions and storage | One service covers database, sign-in and jobs; official `supabase-swift` SDK; free tier until launch |
 | 0 | Genre taxonomy | 8–10 cottages, one per top genre (e.g. Romance, Romantasy, Fantasy, Mystery & Thriller, Sci-Fi, Literary, Horror, Historical, YA); sub-genres and moods as tags | Keeps the village readable |
 | 0 | Starting catalog size | About 2,000 curated books, grown by import jobs | Spice and warnings are curated by hand, so start small and honest |
 | 4 | Quiz questions and scoring | 6–8 questions mapping to genre, mood and spice tolerance; drafted in Phase 4 | Better decided against the real catalog |

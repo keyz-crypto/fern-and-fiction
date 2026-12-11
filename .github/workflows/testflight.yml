@@ -78,6 +78,10 @@ jobs:
             shoot "cottage-$mode" -screen cottage
             shoot "book-$mode" -screen book
             shoot "browse-$mode" -screen browse
+            for season in spring summer autumn winter; do
+              shoot "season-$season-$mode" -screen village -season "$season"
+            done
+            shoot "cottage-winter-$mode" -screen cottage -season winter
           done
           ls -la screenshots
 

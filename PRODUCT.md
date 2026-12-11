@@ -6,7 +6,7 @@ ios
 
 ## Stack
 
-Swift + SwiftUI for the app (iOS 17+), with SpriteKit for the woodland village (embedded via `SpriteView`). Backend proposed: Supabase (see DECISIONS.md). Built on Windows; a GitHub Actions macOS runner generates the project with XcodeGen, runs tests and uploads to TestFlight.
+Swift + SwiftUI for the app (iOS 17+); the woodland village is drawn in SwiftUI (a `Canvas` plus views) so VoiceOver and Dynamic Type reach every cottage. Backend proposed: Supabase (see DECISIONS.md). Built on Windows; a GitHub Actions macOS runner generates the project with XcodeGen, runs tests and uploads to TestFlight.
 
 ## Users
 

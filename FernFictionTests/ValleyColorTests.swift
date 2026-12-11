@@ -17,7 +17,8 @@ func contrast(_ a: Color, _ b: Color) -> CGFloat {
 }
 
 final class ValleyColorTests: XCTestCase {
-    private let valleys = [("day", Valley.day), ("dusk", Valley.dusk)]
+    /// Day and dusk in every season.
+    private let valleys = Valley.all
 
     /// 126fd6f: the signpost posts vanished into the dusk meadow. Posts and titles need 3:1 against it.
     func testSignpostPostsShowOnTheMeadow() {
@@ -46,8 +47,9 @@ final class ValleyColorTests: XCTestCase {
     /// a10ff74 made dusk roofs visible; WCAG 1.4.11 asks 3:1 for graphics people need to see. The dusk roof
     /// was 2.2:1 against the meadow until it was brightened to #B04D35 (3.1:1).
     func testRoofsMeetNonTextContrast() {
-        XCTAssertGreaterThanOrEqual(contrast(Valley.day.roof, Valley.day.meadow), 3, "day roofs")
-        XCTAssertGreaterThanOrEqual(contrast(Valley.dusk.roof, Valley.dusk.meadow), 3, "dusk roofs")
+        for (name, v) in valleys {
+            XCTAssertGreaterThanOrEqual(contrast(v.roof, v.meadow), 3, "\(name) roofs")
+        }
     }
 
     /// DESIGN.md › Colors: every map graphic a reader needs reaches 3:1 against what it sits on.
