@@ -20,7 +20,7 @@ struct CottageInterior: View {
             HStack(spacing: 12) {
                 BlazeView(blaze: genre.blaze, size: 36, plated: false)
                 Text(genre.trailName)
-                    .font(.poster(30, relativeTo: .title))
+                    .font(.poster(30, relativeTo: .title1))
                     .foregroundStyle(Theme.charcoal)
                     .fixedSize(horizontal: false, vertical: true)
             }
