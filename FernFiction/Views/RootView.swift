@@ -146,40 +146,133 @@ struct BookRow: View {
 
 struct BookDetailView: View {
     let book: Book
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(book.title).font(.title2.bold()).foregroundStyle(Theme.ink)
-                    Text("\(book.author) · first published \(String(book.year))")
-                        .font(.subheadline).foregroundStyle(Theme.inkSoft)
-                }
-                .padding(.vertical, 4)
-                .listRowBackground(Theme.plate)
-                LabeledContent("Trail") {
-                    HStack(spacing: 8) {
-                        BlazeView(blaze: book.genre.blaze, size: 22)
-                        Text(book.genre.trailName)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                TrailRule().padding(.vertical, 24)
+                section("Before you read") {
+                    VStack(spacing: 0) {
+                        FactRow(label: "Spice", value: book.spiceLabel, reviewed: book.spice != nil, stacked: typeSize.isAccessibilitySize)
+                        Rectangle().fill(Theme.ink.opacity(0.12)).frame(height: 1).padding(.leading, 16)
+                        FactRow(label: "Content warnings", value: book.warningsLabel, reviewed: book.warnings != nil,
+                                stacked: typeSize.isAccessibilitySize)
                     }
+                    .background(Theme.plate, in: RoundedRectangle(cornerRadius: 2))
                 }
-                .listRowBackground(Theme.plate)
+                section("Read, borrow or buy") {
+                    Text("Library, ebook and bookshop links are on the way.")
+                        .font(.reading(.body))
+                        .foregroundStyle(Theme.inkSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .overlay(Unmapped(cornerRadius: 2))
+                }
+                .padding(.top, 28)
             }
-            Section("Before you read") {
-                LabeledContent("Spice", value: book.spiceLabel)
-                    .listRowBackground(Theme.plate)
-                LabeledContent("Content warnings", value: book.warningsLabel)
-                    .listRowBackground(Theme.plate)
-            }
-            Section("Read, borrow or buy") {
-                Text("Library, ebook and bookshop links are on the way.")
-                    .foregroundStyle(Theme.inkSoft)
-                    .listRowBackground(Theme.plate)
-            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Title in the poster face, byline on one baseline, then the book's trail sign: the same board as in the village.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(book.title)
+                    .font(.poster(44, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                (Text(book.author).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
+                 + Text("  ·  first published \(String(book.year))").font(.reading(.body)).foregroundStyle(Theme.inkSoft))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
+                    BlazeView(blaze: book.genre.blaze, size: 24, plated: false)
+                    Text(book.genre.trailName)
+                        .font(.poster(22, relativeTo: .headline))
+                        .foregroundStyle(Theme.charcoal)
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
+                Rectangle().fill(Theme.ink).frame(width: 4, height: 12).padding(.leading, 23)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Trail: \(book.genre.trailName)")
+        }
+        .padding(.top, 16)
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.poster(24, weight: 700, relativeTo: .title3))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+}
+
+/// One reviewed fact. Reviewed values print solid in ink; unreviewed ones sit in a dashed "unmapped" outline,
+/// the same dash as the trail, so a gap in the data never reads as an answer.
+struct FactRow: View {
+    let label: String
+    let value: String
+    let reviewed: Bool
+    var stacked = false
+
+    var body: some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        layout {
+            Text(label).font(.reading(.body, weight: 500)).foregroundStyle(Theme.ink)
+            if !stacked { Spacer(minLength: 0) }
+            if reviewed {
+                Text(value).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(stacked ? .leading : .trailing)
+            } else {
+                Text(value).font(.reading(.subheadline, weight: 500)).foregroundStyle(Theme.inkSoft)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .overlay(Unmapped(cornerRadius: 2))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A dashed outline for anything not surveyed yet.
+struct Unmapped: View {
+    var cornerRadius: CGFloat = 2
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .strokeBorder(Theme.inkSoft.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A short run of the village trail, used as the page's one rule.
+struct TrailRule: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var p = Path()
+            p.move(to: CGPoint(x: 2, y: size.height / 2))
+            p.addLine(to: CGPoint(x: size.width - 2, y: size.height / 2))
+            ctx.stroke(p, with: .color(Theme.trail), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [10, 9]))
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
     }
 }
 

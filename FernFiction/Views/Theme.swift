@@ -76,7 +76,39 @@ enum PosterFont {
     }
 }
 
+/// The reading face: Libre Franklin (OFL), the American gothic that poster titles were set beside.
+/// Sized from each iOS text style and scaled with Dynamic Type, so it behaves like the system font it replaces.
+enum ReadingFont {
+    private static let descriptor: CTFontDescriptor? = {
+        guard let url = Bundle.main.url(forResource: "libre-franklin-latin", withExtension: "woff2"),
+              let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
+        else { return nil }
+        return descriptors.first
+    }()
+
+    static var isAvailable: Bool { descriptor != nil }
+
+    static func uiFont(_ style: UIFont.TextStyle, weight: CGFloat = 400) -> UIFont {
+        let size = UIFontDescriptor.preferredFontDescriptor(
+            withTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
+        let base: UIFont
+        if let descriptor {
+            let wght = 0x7767_6874 // 'wght'
+            let attributes = [kCTFontVariationAttribute as String: [wght: weight]] as CFDictionary
+            base = CTFontCreateWithFontDescriptor(CTFontDescriptorCreateCopyWithAttributes(descriptor, attributes), size, nil) as UIFont
+        } else {
+            base = UIFont.systemFont(ofSize: size, weight: weight >= 600 ? .semibold : weight >= 500 ? .medium : .regular)
+        }
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
+    }
+}
+
 extension Font {
+    /// Reading text in Libre Franklin at an iOS text style's size.
+    static func reading(_ style: UIFont.TextStyle, weight: CGFloat = 400) -> Font {
+        Font(ReadingFont.uiFont(style, weight: weight))
+    }
+
     static func poster(_ size: CGFloat, weight: CGFloat = 800, relativeTo style: UIFont.TextStyle = .largeTitle) -> Font {
         Font(PosterFont.uiFont(size: size, weight: weight, relativeTo: style))
     }
