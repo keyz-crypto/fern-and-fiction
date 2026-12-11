@@ -88,6 +88,20 @@ rather than proved.
 | Lit windows reach 3:1 against the wall | Day 7.8:1, dusk 4.3:1 | `testWindowsShowOnTheWall` |
 | Signboards stand out from the meadow: by fill, or by the routed line against both board and meadow | Dusk fill 13.3:1. Day fill only 1.06:1, so the routed charcoal line carries it (13.4:1 on oat, 12.7:1 on the meadow) | `testSignboardsShowOnTheMeadow` |
 
+## Database (Supabase)
+
+Enforced by Postgres itself (constraints, triggers, privileges), so no import job or admin edit can break them.
+Tests are pgTAP in `supabase/tests/catalog_test.sql`, run by the `Database` workflow.
+
+| Invariant | Enforced by | Test |
+|---|---|---|
+| No made-up books: a work must have a provider record, on itself or on one of its editions, by the end of the transaction that creates it | Deferred constraint trigger `works_need_provider_record` | "a work with no provider record is refused at commit" |
+| Unreviewed spice and warnings are null, never 0 or an empty list. A reviewed work with no warnings reads `{}` ("None noted") | `spice_has_review` check; `check_warning_review` triggers; `catalog_books` view | the "Unknown is never none" block |
+| One row per ISBN-13, per Open Library work/edition key, per Google Books id, per provider record | Unique constraints; ISBN-13 check digit validated | the "Duplicates are refused" block |
+| Genre ids are exactly the app's `Genre` raw values, in cottage order | Seeded in the migration | "genres are the app's nine Genre raw values" |
+| Search folds like `Catalog.searchKey` (ß → ss, ligatures split) and sorts like `ReaderSortKey` (folded title, exact title, id, code point order) | `fold()`, `search_books()` with collation "C" | the search tests |
+| Guests read the catalog but write nothing, and never see provider payloads or import runs | RLS read policies; write privileges revoked from `anon`/`authenticated` | the "Access" block |
+
 ## Counterexamples found, and what happened to them
 
 1. **At accessibility text sizes, signboards grew into the next cottage and the trail cut through them.**

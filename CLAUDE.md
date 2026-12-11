@@ -39,7 +39,10 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `FernFiction/Resources/` | `sample-catalog.json` (16 real books, labelled as a sample) and the two OFL fonts |
 | `FernFictionTests/` | Property tests (`PropertyTesting.swift` kit), catalog/trail/colour/style/season tests, benchmarks |
 | `project.yml` | XcodeGen spec (no `.xcodeproj` in git) |
-| `.github/workflows/testflight.yml` | CI: generate, test, screenshots, TestFlight upload (skipped until Apple secrets exist) |
+| `.github/workflows/testflight.yml` | CI: generate, test, screenshots, TestFlight upload (skipped until Apple secrets exist). Skips database-only pushes |
+| `supabase/migrations/` | Postgres schema: catalog tables, provenance, `catalog_books` view (decodes as `Book`), `search_books()`, RLS |
+| `supabase/tests/` | pgTAP tests for the schema |
+| `.github/workflows/database.yml` | CI: fresh local Supabase, apply migrations, lint, pgTAP (Linux, a few minutes) |
 
 ## How to build and verify (the machine is Windows: no Xcode, no simulator)
 
@@ -57,6 +60,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - A property test failure prints `Replay with PROPERTY_SEED=<n>`; the seed reproduces it exactly.
 - Screenshot launch arguments: `-screen village|village-mid|village-end|list|cottage|book|browse`, `-season spring|summer|autumn|winter`,
   `-lastCottage <genre>`. The workflow shoots every screen in light and dark, plus each season.
+- Database: change the schema only with a new migration (`npx -y supabase@3.6.0 migration new <name>`), never by editing
+  an applied one. No Docker here, so `database.yml` runs it; watch it the same way. The hosted project isn't linked yet.
 - Python with Pillow (for contact sheets): `C:/Users/swagg/AppData/Local/Programs/Python/Python313/python.exe`.
 
 ## Rules that the build enforces
@@ -74,17 +79,20 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - Phase 2 (woodland world): cottages, door animation, interiors and seasons done. Left: audio (off by default, needs
   recorded sounds with rights: no placeholders), and the gate check on a real device (VoiceOver, iPad hardware keyboard,
   Reduce Motion).
-- Next: Phase 3, catalog and search (Supabase schema, Open Library / Google Books import jobs run server-side).
+- Phase 0 decisions confirmed (11 Dec). Phase 3 started: Supabase catalog schema and its pgTAP tests are in `supabase/`.
+- Next in Phase 3: hosted Supabase project (owner creates it), Open Library import Edge Function, app reads `catalog_books`.
 - 37 tests, all passing on the last run.
 
 ## Waiting on the owner
 
 1. Apple keys as GitHub secrets (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`) and the `BUNDLE_ID` variable,
    so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
-2. Confirm the Proposed rows in DECISIONS.md before Phase 3.
+2. Create the hosted Supabase project and give the project ref (keys go in GitHub secrets, never in chat or the repo).
+3. Confirm the remaining Proposed rows in DECISIONS.md (Phases 4, 6, 7, 8) before those phases.
 
 ## Known gaps
 
+- `Book.year` is an `Int`, but `catalog_books.year` is null when no provider gives a year: make it optional before the app reads Supabase.
 - `AccentColor` asset is still the old green; the app tints from `Theme.accent` instead.
 - The OFL licence texts for Big Shoulders Display and Libre Franklin are not bundled yet (required before launch).
 - `Font.poster`/`Font.reading` scale with the phone's text size but ignore SwiftUI's `dynamicTypeSize` environment.

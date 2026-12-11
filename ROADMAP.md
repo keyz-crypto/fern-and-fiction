@@ -11,8 +11,8 @@ Changes for native iOS, compared with the whiteboard, are marked **(iOS)**.
 ### Phase 0 · Discovery and decisions
 Stack, data providers, costs, data model, taxonomy.
 - [x] Roadmap, decisions and product docs in the repo
-- [ ] You confirm each decision in DECISIONS.md
-- [ ] Data model drafted (books, works, authors, genres, tags, warnings, lists)
+- [x] You confirm the Phase 0 decisions in DECISIONS.md (11 Dec 2026; later phases' decisions still Proposed)
+- [x] Catalog data model: `supabase/migrations/` (works, editions, authors, genres, tags, warnings, provenance). Reading lists come with Phase 5
 - [ ] Monthly cost estimate at launch
 
 **Gate:** you approve stack, sources and costs.
@@ -42,8 +42,12 @@ Clickable cottages, door animation, interiors, seasons, audio off by default.
 
 ### Phase 3 · Catalog and search
 Schema, provider adapters, duplicate detection, search, filters, sorting, book cards.
-- Supabase Postgres schema; import jobs run server-side (Edge Functions), never in the app
-- Duplicate detection by ISBN-13 and Open Library work ID
+- [x] Supabase Postgres schema with pgTAP tests (`supabase/`, CI: `database.yml`)
+- [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
+- [ ] Create the hosted Supabase project and link it (owner)
+- [ ] Import jobs as Edge Functions (Open Library first, Google Books to fill gaps), never in the app
+- [ ] App reads the catalog from Supabase (`catalog_books`, `search_books`), sample catalog kept for offline tests
+- [ ] Browse filters and sorting, book cards
 
 **Gate:** no made-up books or links; missing data shown honestly.
 
