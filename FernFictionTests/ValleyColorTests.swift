@@ -50,6 +50,24 @@ final class ValleyColorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(Valley.dusk.roof, Valley.dusk.meadow), 3, "dusk roofs")
     }
 
+    /// DESIGN.md › Colors: every map graphic a reader needs reaches 3:1 against what it sits on.
+    /// Lit windows are what make a cottage read as a house, so they need it against the wall.
+    func testWindowsShowOnTheWall() {
+        for (name, v) in valleys {
+            XCTAssertGreaterThanOrEqual(contrast(v.window, v.wall), 3, "\(name) windows")
+        }
+    }
+
+    /// A signboard must stand out from the meadow. Either its fill does, or (by day, where oat and the pale
+    /// meadow are 1.06:1) its routed edge line does, against both the board and the meadow around it.
+    func testSignboardsShowOnTheMeadow() {
+        for (name, v) in valleys {
+            let fill = contrast(Signboard.fill, v.meadow)
+            let routing = min(contrast(Signboard.routing, Signboard.fill), contrast(Signboard.routing, v.meadow))
+            XCTAssertGreaterThanOrEqual(max(fill, routing), 3, "\(name) signboards")
+        }
+    }
+
     /// 8c1bb3e: the dusk sun sat behind the ridges. At dusk at least a quarter of the sun shows above the far
     /// ridge; by day it at least peeks over. Checked at every width, since the ridge scales with the screen.
     func testSunShowsAboveTheRidge() {

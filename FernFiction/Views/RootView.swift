@@ -38,6 +38,8 @@ struct RootView: View {
                 .tag("profile")
         }
         .tint(Theme.accent)
+        // Text without its own font (list rows, labelled values, empty states) reads in Libre Franklin too.
+        .font(.reading(.body))
         .onAppear(perform: openLaunchScreen)
     }
 
@@ -136,9 +138,9 @@ struct BookRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(book.title).font(.headline).foregroundStyle(Theme.ink)
+            Text(book.title).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
             Text("\(book.author) · \(String(book.year))")
-                .font(.subheadline).foregroundStyle(Theme.inkSoft)
+                .font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
         }
         .padding(.vertical, 2)
     }
@@ -199,9 +201,9 @@ struct BookDetailView: View {
                         .font(.poster(22, relativeTo: .headline))
                         .foregroundStyle(Theme.charcoal)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
+                .modifier(SignPlate())
                 Rectangle().fill(Theme.ink).frame(width: 4, height: 12).padding(.leading, 23)
             }
             .accessibilityElement(children: .ignore)
@@ -313,7 +315,7 @@ struct ProfileView: View {
 struct SampleBanner: View {
     var body: some View {
         Label("Sample shelf: a few well-known books while the catalog is built. Spice and warnings aren't reviewed yet.", systemImage: "leaf")
-            .font(.footnote)
+            .font(.reading(.footnote))
             .foregroundStyle(Theme.charcoal)
             .listRowBackground(Theme.oat)
     }

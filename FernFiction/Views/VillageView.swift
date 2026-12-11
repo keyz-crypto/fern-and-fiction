@@ -342,7 +342,7 @@ struct PosterHeader: View {
                 .foregroundStyle(valley.title)
                 .accessibilityAddTraits(.isHeader)
             Text("Nine trails, one for every kind of reader. Pick a cottage to see its books.")
-                .font(.subheadline.weight(.medium))
+                .font(.reading(.subheadline, weight: 500))
                 .foregroundStyle(valley.title.opacity(0.85))
                 .frame(maxWidth: 250, alignment: .leading)
         }
@@ -391,6 +391,10 @@ struct Signboard: View {
     let genre: Genre
     let count: Int
 
+    /// Signs stay oat with charcoal lettering in both modes. The routed line is charcoal too.
+    static let fill = Theme.oat
+    static let routing = Theme.charcoal
+
     var body: some View {
         HStack(spacing: 8) {
             BlazeView(blaze: genre.blaze, size: 26, plated: false)
@@ -401,15 +405,26 @@ struct Signboard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(count == 1 ? "1 book" : "\(count) books")
-                    .font(.caption.weight(.medium))
+                    .font(.reading(.caption1, weight: 500))
                     .foregroundStyle(Theme.charcoal.opacity(0.75))
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
         .frame(minHeight: 44)
-        .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
+        .modifier(SignPlate())
         .background(GeometryReader { Color.clear.preference(key: BoardHeightKey.self, value: $0.size.height) })
+    }
+}
+
+/// The oat board every sign is printed on, with a charcoal line routed just inside its edge as on a carved
+/// trail sign. By day oat and the pale meadow are 1.06:1, so the routed line is what outlines the board.
+struct SignPlate: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(Signboard.fill, in: RoundedRectangle(cornerRadius: 2))
+            .overlay(RoundedRectangle(cornerRadius: 1).strokeBorder(Signboard.routing, lineWidth: 1.25).padding(3)
+                .accessibilityHidden(true))
     }
 }
 
@@ -475,12 +490,12 @@ struct TrailEndSign: View {
     var body: some View {
         Text(isSample ? "End of the trail. These are sample books while the catalog is built."
                       : "End of the trail. More cottages as the catalog grows.")
-            .font(.footnote.weight(.medium))
+            .font(.reading(.footnote, weight: 500))
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.charcoal)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Theme.oat, in: RoundedRectangle(cornerRadius: 2))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .modifier(SignPlate())
             .frame(maxWidth: 260)
     }
 }
@@ -511,15 +526,15 @@ struct TrailIndexView: View {
                         HStack(spacing: 14) {
                             BlazeView(blaze: genre.blaze, size: 30)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(genre.trailName).font(.headline).foregroundStyle(Theme.ink)
+                                Text(genre.trailName).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
                                 let n = catalog.books(in: genre).count
                                 Text(n == 1 ? "1 book" : "\(n) books")
-                                    .font(.subheadline).foregroundStyle(Theme.inkSoft)
+                                    .font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
                             }
                             Spacer()
                             if genre == here {
                                 Text("You are here")
-                                    .font(.caption.weight(.semibold))
+                                    .font(.reading(.caption1, weight: 600))
                                     .foregroundStyle(Theme.charcoal)
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(Theme.marigold, in: Capsule())

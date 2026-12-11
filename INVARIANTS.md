@@ -84,6 +84,8 @@ rather than proved.
 | The trail reaches 3:1 against the meadow | Day 3.4:1, dusk 7.5:1 | `testTrailShowsOnTheMeadow` |
 | The sun shows above the far ridge: at least 25% of it at dusk, and at least a peek by day (8c1bb3e) | Checked at all 15 device widths | `testSunShowsAboveTheRidge` |
 | Roofs reach 3:1 against the meadow (WCAG 1.4.11) | Day 3.4:1. Dusk 3.1:1 since the roof moved from `#8A3F2C` (2.2:1) to `#B04D35` | `testRoofsMeetNonTextContrast` |
+| Lit windows reach 3:1 against the wall | Day 7.8:1, dusk 4.3:1 | `testWindowsShowOnTheWall` |
+| Signboards stand out from the meadow: by fill, or by the routed line against both board and meadow | Dusk fill 13.3:1. Day fill only 1.06:1, so the routed charcoal line carries it (13.4:1 on oat, 12.7:1 on the meadow) | `testSignboardsShowOnTheMeadow` |
 
 ## Counterexamples found, and what happened to them
 

@@ -69,11 +69,11 @@
       "title": { "displayName": "Poster Title", "purpose": "Trail name on a cottage screen's oat header row." },
       "sign": { "displayName": "Signboard", "purpose": "Genre name on a cottage signboard; one line, minimum scale 0.7. Scaled relative to Headline." },
       "stop-number": { "displayName": "Stop Number", "purpose": "Numbered stops down a cottage's book list, in the trail colour. Scaled relative to Headline." },
-      "body": { "displayName": "Body (SF)", "purpose": "Labelled values and default list text." },
-      "body-strong": { "displayName": "Body Strong (SF .headline)", "purpose": "Book titles and trail names in lists." },
-      "secondary": { "displayName": "Secondary (SF .subheadline)", "purpose": "Author and year, book counts, poster subtitle (medium)." },
-      "label": { "displayName": "Label (SF .footnote)", "purpose": "Sample banner and trail-end sign." },
-      "caption": { "displayName": "Caption (SF .caption)", "purpose": "Book count on a signboard; the You are here badge." }
+      "body": { "displayName": "Body (Libre Franklin)", "purpose": "Labelled values and default list text." },
+      "body-strong": { "displayName": "Body Strong (Libre Franklin 600)", "purpose": "Book titles and trail names in lists." },
+      "secondary": { "displayName": "Secondary (Libre Franklin subheadline)", "purpose": "Author and year, book counts, poster subtitle (medium)." },
+      "label": { "displayName": "Label (Libre Franklin footnote)", "purpose": "Sample banner and trail-end sign." },
+      "caption": { "displayName": "Caption (Libre Franklin caption)", "purpose": "Book count on a signboard; the You are here badge." }
     },
     "shadows": [],
     "motion": [
@@ -89,7 +89,7 @@
       "refersTo": "signboard",
       "description": "The cottage's park sign: an unplated blaze, the genre name in poster type, and the book count, hung on a stake. The whole marker is one button.",
       "html": "<button class=\"ds-sign\" aria-label=\"Fantasy cottage, 2 books\"><span class=\"ds-sign-board\"><svg class=\"ds-sign-blaze\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2 L22 22 L2 22 Z\" fill=\"#2F4A3A\"/></svg><span class=\"ds-sign-text\"><span class=\"ds-sign-name\">Fantasy</span><span class=\"ds-sign-count\">2 books</span></span></span><span class=\"ds-sign-stake\"></span></button>",
-      "css": ".ds-sign { display: inline-flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; transition: transform 0.15s ease-out; } .ds-sign-board { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 7px 10px; background: #F2E6C9; border-radius: 2px; } .ds-sign-blaze { width: 26px; height: 26px; } .ds-sign-text { display: flex; flex-direction: column; text-align: left; } .ds-sign-name { font-family: 'Big Shoulders Display', 'SF Pro Display', system-ui, sans-serif; font-weight: 800; font-stretch: condensed; font-size: 22px; line-height: 1.05; color: #1B1F1D; } .ds-sign-count { font-family: -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 500; color: rgba(27,31,29,0.75); } .ds-sign-stake { width: 4px; height: 12px; background: #1B1F1D; } .ds-sign:active { transform: scale(0.96); } .ds-sign:focus-visible { outline: 2px solid #2F4A3A; outline-offset: 3px; }"
+      "css": ".ds-sign { display: inline-flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; transition: transform 0.15s ease-out; } .ds-sign-board { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 12px; background: #F2E6C9; border-radius: 2px; outline: 1.25px solid #1B1F1D; outline-offset: -4.25px; } .ds-sign-blaze { width: 26px; height: 26px; } .ds-sign-text { display: flex; flex-direction: column; text-align: left; } .ds-sign-name { font-family: 'Big Shoulders Display', 'SF Pro Display', system-ui, sans-serif; font-weight: 800; font-stretch: condensed; font-size: 22px; line-height: 1.05; color: #1B1F1D; } .ds-sign-count { font-family: 'Libre Franklin', -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 500; color: rgba(27,31,29,0.75); } .ds-sign-stake { width: 4px; height: 12px; background: #1B1F1D; } .ds-sign:active { transform: scale(0.96); } .ds-sign:focus-visible { outline: 2px solid #2F4A3A; outline-offset: 3px; }"
     },
     {
       "name": "Blaze Plate",
@@ -162,7 +162,7 @@
     "keyCharacteristics": [
       "Six silkscreen inks, plus screens and overprints of those inks; never a new hue.",
       "Flat ink only: no gradients, blur or shadows in anything the app draws.",
-      "Big Shoulders Display as the signpost voice; SF for every other word.",
+      "Big Shoulders Display as the signpost voice; Libre Franklin for every other word.",
       "Genres are trail blazes: one ink plus one shape, so no two trails look alike.",
       "Day valley in light mode, dusk valley in dark mode.",
       "Honest data: missing review data is shown as missing, and the sample shelf is labelled."
@@ -171,8 +171,8 @@
       { "name": "The Six Inks Rule", "body": "Every colour on screen is one of the six inks or a screen or overprint of one. If a new value can't be named as \"X screened\" or \"X over charcoal\", it does not ship.", "section": "colors" },
       { "name": "The Oat Is for Signs Rule", "body": "Oat is never a screen ground and never a full-bleed background. It marks things you read off a post: signboards, plates, blazes, banners.", "section": "colors" },
       { "name": "The Signs Don't Change at Dusk Rule", "body": "Signboards stay oat with charcoal text in both modes; the valley around them changes. Only the signpost stake changes colour (charcoal by day, oat at dusk, from the valley title colour).", "section": "colors" },
-      { "name": "The Signpost Voice Rule", "body": "Big Shoulders Display is used for the title, signboards, trail names and stop numbers only. Every sentence, label, value and control is SF.", "section": "typography" },
-      { "name": "The Scales With the Reader Rule", "body": "Poster type is passed through `UIFontMetrics` against a matching text style, so it grows with Dynamic Type like the SF around it. Never set a fixed poster size outside `Font.poster`.", "section": "typography" },
+      { "name": "The Signpost Voice Rule", "body": "Big Shoulders Display is used for the title, signboards, trail names and stop numbers only. Every sentence, label, value and control is Libre Franklin.", "section": "typography" },
+      { "name": "The Scales With the Reader Rule", "body": "Poster type is passed through `UIFontMetrics` against a matching text style, so it grows with Dynamic Type like the reading text around it. Never set a fixed poster size outside `Font.poster`.", "section": "typography" },
       { "name": "The Silkscreen Rule", "body": "Every drawn surface is a flat ink area with a hard edge. Separation comes from a change of ink, never from a shadow or a fade.", "section": "elevation" }
     ],
     "dos": [

@@ -15,7 +15,7 @@ Audience: all adult readers. Job: wander a genre village for fun, or jump straig
 
 THESIS: The village is a national-park trail map: one trail winds down a silkscreened valley and each genre is a trailhead cottage with its own blaze. Refuses the category default of a cover carousel with a cute header illustration.
 
-OWN-WORLD: Six flat silkscreen inks only, no gradients: pine, marigold, rust, lake, oat, charcoal. Ridges are stacked flat colour bands, the trail is a dashed path, genres are trail blazes (ink + shape), labels are park signposts in a condensed poster face; SF carries all UI text.
+OWN-WORLD: Six flat silkscreen inks only, no gradients: pine, marigold, rust, lake, oat, charcoal. Ridges are stacked flat colour bands, the trail is a dashed path, genres are trail blazes (ink + shape), labels are park signposts in a condensed poster face; Libre Franklin carries all reading text; system chrome keeps SF.
 
 STORY: The reader sees a valley, understands each cottage is a genre, follows the trail or flips to List, taps a blaze, and lands on that trail's books with honest spice and warning status.
 
