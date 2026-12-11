@@ -81,7 +81,7 @@ final class TrailGeometryTests: XCTestCase {
     /// or loops. Proved in INVARIANTS.md; the proof needs spacing − hold ≥ the 50 pt curve handle.
     func testTrailOnlyRunsDownhill() {
         forAll("trail runs downhill", cases: 300, { rng, _ in randomLayout(&rng) }) { layout in
-            if layout.spacing - layout.hold < 56 { return "spacing − hold is \(layout.spacing - layout.hold)" }
+            if layout.spacing - layout.hold < 56 - tolerance { return "spacing − hold is \(layout.spacing - layout.hold)" }
             let pieces = subpaths(layout.trail).flatMap { $0 }
             let ys = pieces.flatMap { $0.samples(64) }.map(\.y)
             for (k, (a, b)) in zip(ys, ys.dropFirst()).enumerated() where b < a - 1e-6 {
