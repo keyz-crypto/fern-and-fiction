@@ -16,7 +16,7 @@ struct RootView: View {
         TabView(selection: $tab) {
             NavigationStack(path: $villagePath) {
                 VillageView(catalog: catalog, path: $villagePath,
-                            scrollTarget: ["village-end": "trail-end", "village-mid": "cottage-3"][screen])
+                            scrollTarget: ["village-end": "trail-end", "village-mid": "cottage-2"][screen])
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .cottage(let genre): CottageView(genre: genre, books: catalog.books(in: genre))

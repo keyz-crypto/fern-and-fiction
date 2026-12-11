@@ -51,7 +51,7 @@ struct Valley {
         sky: Color(hex: 0x26364A), sun: Theme.marigold, ridgeFar: Color(hex: 0x3B5566), ridgeMid: Theme.pine,
         meadow: Color(hex: 0x18211C), contour: Color(hex: 0x26332C), tree: Color(hex: 0x2F4A3A), trail: Theme.marigold,
         wall: Color(hex: 0x3A4A42), roof: Color(hex: 0x8A3F2C), window: Theme.marigold, door: Theme.charcoal, title: Theme.oat,
-        sunY: 322)
+        sunY: 262)
 }
 
 /// Where everything sits on the map, worked out from the screen width.
