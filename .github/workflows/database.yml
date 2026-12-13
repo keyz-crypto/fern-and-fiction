@@ -33,3 +33,20 @@ jobs:
 
       - name: Run pgTAP tests
         run: supabase test db
+
+  functions:
+    # Edge Function tests run offline: Open Library is served from saved real records.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check
+        run: deno check supabase/functions/*/index.ts
+
+      - name: Run tests
+        run: deno test --allow-read supabase/functions/

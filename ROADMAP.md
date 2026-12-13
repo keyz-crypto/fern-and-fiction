@@ -47,7 +47,8 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [x] Review tracking: reviewer, launch set, `review_queue`
 - [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
 - [ ] Create the hosted Supabase project and link it (owner)
-- [ ] Import jobs as Edge Functions (Open Library first, Google Books to fill gaps), never in the app
+- [x] Open Library import: `import-open-library` Edge Function and `import_open_library_book()` (matches by work key, edition key or ISBN; fills gaps, never overwrites; keeps raw records). Runs once the hosted project exists
+- [ ] Google Books import to fill gaps (years, descriptions, covers)
 - [ ] App reads the catalog from Supabase (`catalog_books`, `search_books`), sample catalog kept for offline tests
 - [ ] Browse filters and sorting, book cards
 

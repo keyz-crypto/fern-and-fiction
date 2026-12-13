@@ -10,7 +10,7 @@ A native iPhone app (SwiftUI, iOS 17+) for finding books. The home screen is an 
 eight cottages, one per genre (a book can stand in several; Young Adult is an audience, not a cottage), joined by a dashed trail. Tap a cottage to go inside and see its books; each book has a
 page with honest spice and content-warning status ("Not yet reviewed", never "none"). Goal: public App Store launch.
 
-- Repo: `keyz-crypto/fern-and-fiction` (private), branch `main`. Folder: `C:\Users\swagg\Documents\fern-and-fiction`.
+- Repo: `keyz-crypto/fern-and-fiction` (public since 11 Dec, for free CI minutes; never commit secrets), branch `main`. Folder: `C:\Users\swagg\Documents\fern-and-fiction`.
 - Origin: the "Fern & Fiction roadmap" whiteboard on claude.ai, turned into ROADMAP.md (9 phases, each with a gate).
 
 ## Docs (read the one your task needs)
@@ -41,7 +41,8 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `project.yml` | XcodeGen spec (no `.xcodeproj` in git) |
 | `.github/workflows/testflight.yml` | CI: generate, test, screenshots, TestFlight upload (skipped until Apple secrets exist). Skips database-only pushes |
 | `supabase/migrations/` | Postgres schema: catalog tables, provenance, `catalog_books` view (decodes as `Book`), `search_books()`, RLS |
-| `supabase/tests/` | pgTAP tests for the schema |
+| `supabase/tests/` | pgTAP tests for the schema and the import function |
+| `supabase/functions/import-open-library/` | Edge Function: Open Library → `import_open_library_book()`. `map.ts` (pure mapping), `handler.ts` (job, deps injected), `index.ts` (wiring); Deno tests run offline on real saved records in `fixtures/` |
 | `.github/workflows/database.yml` | CI: fresh local Supabase, apply migrations, lint, pgTAP (Linux, a few minutes) |
 
 ## How to build and verify (the machine is Windows: no Xcode, no simulator)
@@ -83,7 +84,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - Phase 0 decisions confirmed (11 Dec). Phase 3 started: Supabase catalog schema and its pgTAP tests are in `supabase/`.
 - 11 Dec, after a critique of the plan: 8 cottages (books can stand in several; YA is an audience), launch set of
   150–300 fully reviewed books instead of 2,000, a reader test after Phase 3, audio deferred, benchmark made opt-in.
-- Next in Phase 3: hosted Supabase project (owner creates it), Open Library import Edge Function, app reads `catalog_books`.
+- 13 Dec: Open Library import built (SQL function + Edge Function, both tested in CI). It runs once the hosted project exists.
+- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, app reads `catalog_books`.
 - 37 tests, all passing on the last run.
 
 ## Waiting on the owner
