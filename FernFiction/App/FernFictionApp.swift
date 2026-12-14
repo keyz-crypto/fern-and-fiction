@@ -7,7 +7,8 @@ struct FernFictionApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(catalog: store.catalog, origin: store.origin)
+            RootView(catalog: store.catalog, origin: store.origin, notice: store.notice,
+                     refresh: store.canRefresh ? { await store.refresh() } : nil)
                 .task { await store.refresh() }
         }
     }

@@ -1,3 +1,4 @@
+import SafariServices
 import SwiftUI
 
 /// Places the Village tab can navigate to.
@@ -9,6 +10,10 @@ enum Route: Hashable {
 struct RootView: View {
     let catalog: Catalog
     var origin: CatalogStore.Origin = .sample
+    /// Why the catalog on screen isn't the latest, if it isn't.
+    var notice: String? = nil
+    /// Fetches the catalog again; `nil` when there is no server (sample-only builds).
+    var refresh: (() async -> Void)? = nil
     @State private var villagePath: [Route] = []
     @State private var tab = "village"
     private let screen = UserDefaults.standard.string(forKey: "screen") ?? ""
@@ -28,7 +33,7 @@ struct RootView: View {
             .tabItem { Label("Village", systemImage: "house.lodge") }
             .tag("village")
 
-            NavigationStack { BrowseView(catalog: catalog) }
+            NavigationStack { BrowseView(catalog: catalog, notice: notice, refresh: refresh) }
                 .tabItem { Label("Browse", systemImage: "books.vertical") }
                 .tag("browse")
             NavigationStack { LibraryView() }
@@ -100,11 +105,19 @@ struct CottageView: View {
 
 struct BrowseView: View {
     let catalog: Catalog
+    var notice: String? = nil
+    var refresh: (() async -> Void)? = nil
     @State private var query = ""
 
     var body: some View {
         let results = catalog.search(query)
-        List {
+        let list = List {
+            if let notice, query.isEmpty {
+                Label(notice, systemImage: "wifi.exclamationmark")
+                    .font(.reading(.footnote))
+                    .foregroundStyle(Theme.inkSoft)
+                    .listRowBackground(Theme.plate)
+            }
             if catalog.isSample && query.isEmpty {
                 SampleBanner()
             }
@@ -125,6 +138,12 @@ struct BrowseView: View {
         .background(Theme.ground)
         .searchable(text: $query, prompt: "Title, author, mood or trope")
         .navigationTitle("Browse")
+        // Pull to refresh only where there is a catalog server to ask.
+        if let refresh {
+            list.refreshable { await refresh() }
+        } else {
+            list
+        }
     }
 }
 
@@ -144,6 +163,7 @@ struct BookRow: View {
 struct BookDetailView: View {
     let book: Book
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var openLink: BookLink?
 
     var body: some View {
         ScrollView {
@@ -178,12 +198,21 @@ struct BookDetailView: View {
                     .padding(.top, 28)
                 }
                 section("Read, borrow or buy") {
-                    Text("Library, ebook and bookshop links are on the way.")
-                        .font(.reading(.body))
-                        .foregroundStyle(Theme.inkSoft)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .overlay(Unmapped(cornerRadius: 2))
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(book.links.enumerated()), id: \.element.id) { i, link in
+                                if i > 0 {
+                                    Rectangle().fill(Theme.ink.opacity(0.12)).frame(height: 1).padding(.leading, 52)
+                                }
+                                LinkRow(link: link) { openLink = link }
+                            }
+                        }
+                        .background(Theme.plate, in: RoundedRectangle(cornerRadius: 2))
+                        Text("Each link searches that site. We don't earn anything from them.")
+                            .font(.reading(.footnote))
+                            .foregroundStyle(Theme.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(.top, 28)
             }
@@ -192,6 +221,9 @@ struct BookDetailView: View {
         }
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $openLink) { link in
+            SafariView(url: link.url).ignoresSafeArea()
+        }
     }
 
     /// Title in the poster face, byline on one baseline, then the book's trail sign: the same board as in the village.
@@ -269,6 +301,53 @@ struct CoverView: View {
         .overlay(shape.strokeBorder(Theme.ink.opacity(0.12), lineWidth: 1))
         .accessibilityHidden(true)
     }
+}
+
+/// One read, borrow or buy link: what it does, the site's name, and an arrow out. Opens in a Safari sheet.
+struct LinkRow: View {
+    let link: BookLink
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 14) {
+                Image(systemName: link.symbol)
+                    .font(.reading(.body, weight: 600))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(link.title).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
+                    Text(link.site).font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.up.right")
+                    .font(.reading(.subheadline, weight: 600))
+                    .foregroundStyle(Theme.inkSoft)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(link.title), \(link.site)")
+        .accessibilityHint("Opens the site")
+        .accessibilityAddTraits(.isLink)
+    }
+}
+
+/// The site in an in-app Safari sheet, so the reader comes straight back to the book.
+struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let safari = SFSafariViewController(url: url)
+        safari.preferredControlTintColor = UIColor(Theme.accent)
+        return safari
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
 /// One reviewed fact. Reviewed values print solid in ink; unreviewed ones sit in a dashed "unmapped" outline,

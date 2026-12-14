@@ -22,7 +22,7 @@ Scaffold, design tokens, logo, nav shell, day and night themes, village prototyp
 - [x] XcodeGen project + GitHub Actions → TestFlight pipeline
 - [x] Tab shell (Village · Browse · Library · Profile), theme tokens with light and dark
 - [x] Book model with a small labelled sample catalog, unit tests
-- [ ] Logo and app icon
+- [x] App icon: the trailhead cottage, door open, trail leading in (`design/icon.py` draws it)
 - [ ] Visual direction (DESIGN.md), village prototype screen
 
 **Gate:** you approve the visual direction on your phone via TestFlight.
@@ -45,6 +45,8 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [x] Supabase Postgres schema with pgTAP tests (`supabase/`, CI: `database.yml`)
 - [x] Books can stand in more than one cottage; Young Adult is an audience; search matches tags
 - [x] Review tracking: reviewer, launch set, `review_queue`
+- [x] Review page (`admin/review.html`): named reviewers sign in with an email code and record spice, warnings and audience through `review_book()`
+- [x] Pull to refresh on Browse, with a note when the catalog couldn't update
 - [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
 - [ ] Create the hosted Supabase project and link it (owner)
 - [x] Open Library import: `import-open-library` Edge Function and `import_open_library_book()` (matches by work key, edition key or ISBN; fills gaps, never overwrites; keeps raw records). Runs once the hosted project exists
@@ -78,7 +80,8 @@ Google, Apple and email sign-in; favorites; reading lists and status; account de
 
 ### Phase 6 · Book pages and availability
 Detail and author pages, spice and warnings, read, borrow and buy links, ratings, issue reports.
-- Links open in an in-app Safari view
+- [x] Read, borrow or buy links (WorldCat, Open Library, Bookshop.org) open in an in-app Safari view; no affiliate links yet
+- [ ] Author pages, ratings, issue reports
 
 **Gate:** only legitimate links; unknown warnings never shown as none ("not yet reviewed").
 

@@ -142,6 +142,21 @@ final class CatalogStore {
                             sample: { Catalog.sample(bundle: bundle) })
     }
 
+    /// Whether there is a server to refresh from (false for the sample-only builds).
+    var canRefresh: Bool { source != nil }
+
+    /// A quiet line for Browse when the last refresh failed: what is on screen instead. `nil` when all is well.
+    var notice: String? {
+        guard lastError != nil else { return nil }
+        switch origin {
+        case .live: return nil
+        case .saved(let date):
+            return "Couldn't update the catalog. Showing the copy saved " +
+                date.formatted(date: .abbreviated, time: .omitted) + "."
+        case .sample: return "Couldn't reach the catalog. Showing the sample shelf."
+        }
+    }
+
     func refresh() async {
         guard let source else { return }
         do {

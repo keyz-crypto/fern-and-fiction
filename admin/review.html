@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Fern &amp; Fiction · Review</title>
+<!-- The review page for spice, content warnings and audience. Open this file in a browser; see admin/README.md.
+     Everything it writes goes through review_book(), which only named reviewers can call. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --pine: #2F4A3A; --marigold: #E7A23B; --rust: #C6553A; --oat: #F2E6C9; --charcoal: #1B1F1D;
+    --ground: #E4ECE6; --plate: #FBF8F0; --ink: #1B1F1D; --ink-soft: #4A5A50; --line: rgba(27, 31, 29, .12);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink);
+         font: 16px/1.45 "Libre Franklin", -apple-system, "Segoe UI", system-ui, sans-serif; }
+  header { background: var(--pine); color: var(--oat); padding: 18px 24px; display: flex; align-items: baseline;
+           justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: .01em; }
+  header .who { font-size: 14px; opacity: .9; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px; }
+  .panel { background: var(--plate); border-radius: 2px; padding: 20px; margin-bottom: 20px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], input[type=email], input[type=url] { width: 100%; padding: 10px 12px; font: inherit;
+         border: 1px solid var(--line); border-radius: 2px; background: #fff; }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 2px; border: 0; cursor: pointer;
+           background: var(--pine); color: var(--oat); }
+  button.quiet { background: transparent; color: var(--pine); padding: 6px 8px; text-decoration: underline; }
+  button:disabled { opacity: .5; cursor: default; }
+  .hint { color: var(--ink-soft); font-size: 14px; }
+  .error { color: var(--rust); font-weight: 600; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .book { background: var(--plate); border-radius: 2px; padding: 16px 20px; margin-bottom: 10px; }
+  .book h2 { margin: 0; font-size: 19px; }
+  .book .by { color: var(--ink-soft); font-size: 14px; }
+  .launch { display: inline-block; background: var(--marigold); color: var(--charcoal); font-size: 12px; font-weight: 700;
+            padding: 1px 6px; border-radius: 2px; margin-left: 8px; vertical-align: 2px; }
+  .row { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; margin-top: 12px; align-items: start; }
+  .row > span { font-weight: 600; padding-top: 4px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .choices label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
+  .todo { border: 1.5px dashed rgba(74, 90, 80, .7); border-radius: 2px; padding: 0 6px; font-size: 13px; color: var(--ink-soft); }
+  .saved { color: var(--pine); font-weight: 600; font-size: 14px; margin-left: 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fern &amp; Fiction · Review</h1>
+  <span class="who" id="who"></span>
+</header>
+<main>
+  <section class="panel" id="setup" hidden>
+    <strong>Connect to the catalog</strong>
+    <p class="hint">The project URL and publishable key from Supabase (Project Settings › API). They stay in this browser only.</p>
+    <label for="url">Project URL</label>
+    <input id="url" type="url" placeholder="https://abcd.supabase.co">
+    <label for="key">Publishable key</label>
+    <input id="key" type="text" placeholder="sb_publishable_…">
+    <p><button id="save-setup">Connect</button> <span class="error" id="setup-error"></span></p>
+  </section>
+
+  <section class="panel" id="signin" hidden>
+    <strong>Sign in</strong>
+    <p class="hint">We email you a six-digit code. Only people the owner has added as reviewers can review.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email">
+    <p><button id="send-code">Email me a code</button></p>
+    <div id="code-step" hidden>
+      <label for="code">Code</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code">
+      <p><button id="verify">Sign in</button></p>
+    </div>
+    <p class="error" id="signin-error"></p>
+  </section>
+
+  <section id="review" hidden>
+    <div class="toolbar">
+      <label class="hint" style="margin:0;font-weight:400"><input type="checkbox" id="show-all"> Show reviewed books too</label>
+      <span><span class="hint" id="count"></span> <button class="quiet" id="sign-out">Sign out</button></span>
+    </div>
+    <p class="hint" id="no-warnings" hidden>The content-warning list is empty. Add warning terms in Supabase Studio
+      (table <code>content_warnings</code>) before reviewing warnings.</p>
+    <div id="books"></div>
+  </section>
+
+  <p class="hint"><button class="quiet" id="reset">Change project</button></p>
+</main>
+
+<script>
+const SPICE = ["No spice", "Mild", "Moderate", "High", "Explicit"];
+const AUDIENCE = [["adult", "Adult"], ["young_adult", "Young adult"]];
+const $ = (id) => document.getElementById(id);
+const show = (id, on = true) => { $(id).hidden = !on; };
+let db, warnings = [];
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const c of children) node.append(c);
+  return node;
+}
+
+function start() {
+  const url = localStorage.getItem("ff.url"), key = localStorage.getItem("ff.key");
+  if (!url || !key) { show("setup"); return; }
+  db = supabase.createClient(url, key);
+  db.auth.onAuthStateChange((_event, session) => { session ? enter(session) : leave(); });
+}
+
+$("save-setup").onclick = () => {
+  const url = $("url").value.trim(), key = $("key").value.trim();
+  if (!/^https:\/\/[^/]+$/.test(url) || !key) { $("setup-error").textContent = "Enter both, URL starting https://"; return; }
+  localStorage.setItem("ff.url", url); localStorage.setItem("ff.key", key);
+  location.reload();
+};
+$("reset").onclick = async () => {
+  if (db) await db.auth.signOut();
+  localStorage.removeItem("ff.url"); localStorage.removeItem("ff.key");
+  location.reload();
+};
+
+$("send-code").onclick = async () => {
+  $("signin-error").textContent = "";
+  const { error } = await db.auth.signInWithOtp({ email: $("email").value.trim(), options: { shouldCreateUser: false } });
+  if (error) { $("signin-error").textContent = error.message; return; }
+  show("code-step");
+};
+$("verify").onclick = async () => {
+  $("signin-error").textContent = "";
+  const { error } = await db.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+  if (error) $("signin-error").textContent = error.message;
+};
+$("sign-out").onclick = () => db.auth.signOut();
+$("show-all").onchange = load;
+
+function leave() {
+  $("who").textContent = "";
+  show("review", false); show("signin");
+}
+
+async function enter(session) {
+  $("who").textContent = session.user.email;
+  show("signin", false);
+  const { data: isReviewer, error } = await db.rpc("is_reviewer");
+  if (error || !isReviewer) {
+    show("signin");
+    $("signin-error").textContent = error ? error.message : "This account isn't a reviewer. Ask the owner to add you.";
+    return;
+  }
+  const res = await db.from("content_warnings").select("id,name").order("name");
+  warnings = res.data ?? [];
+  show("no-warnings", warnings.length === 0);
+  show("review");
+  load();
+}
+
+async function load() {
+  const { data, error } = await db.rpc("review_list", { p_open_only: !$("show-all").checked });
+  const list = $("books");
+  list.replaceChildren();
+  if (error) { list.append(el("p", { className: "error", textContent: error.message })); return; }
+  $("count").textContent = `${data.length} ${data.length === 1 ? "book" : "books"}`;
+  if (data.length === 0) list.append(el("p", { className: "hint", textContent: "Nothing waiting for review." }));
+  for (const book of data) list.append(bookForm(book));
+}
+
+function todo(text) { return el("span", { className: "todo", textContent: text }); }
+
+function bookForm(book) {
+  const name = (s) => `${book.slug}-${s}`;
+  const spice = el("div", { className: "choices" },
+    ...SPICE.map((label, level) => el("label", {},
+      el("input", { type: "radio", name: name("spice"), value: level, checked: book.spice === level }), label)));
+  const warn = el("div", { className: "choices" },
+    ...warnings.map((w) => el("label", {},
+      el("input", { type: "checkbox", name: name("warn"), value: w.id, checked: (book.warning_ids ?? []).includes(w.id) }),
+      w.name)),
+    el("label", {}, el("input", { type: "checkbox", name: name("warn-reviewed"), checked: book.warning_ids !== null }),
+      el("em", { textContent: "Warnings reviewed (none ticked = none noted)" })));
+  const audience = el("div", { className: "choices" },
+    ...AUDIENCE.map(([value, label]) => el("label", {},
+      el("input", { type: "radio", name: name("aud"), value, checked: book.audience === value }), label)));
+  const saved = el("span", { className: "saved" });
+  const save = el("button", { textContent: "Save review" });
+
+  save.onclick = async () => {
+    const pick = (n) => [...document.getElementsByName(name(n))];
+    const spiceSel = pick("spice").find((i) => i.checked);
+    const audSel = pick("aud").find((i) => i.checked);
+    const warnReviewed = pick("warn-reviewed")[0].checked;
+    const args = { p_slug: book.slug };
+    if (spiceSel && Number(spiceSel.value) !== book.spice) args.p_spice = Number(spiceSel.value);
+    if (audSel && audSel.value !== book.audience) args.p_audience = audSel.value;
+    if (warnReviewed) args.p_warning_ids = pick("warn").filter((i) => i.checked).map((i) => i.value);
+    save.disabled = true; saved.textContent = "";
+    const { error } = await db.rpc("review_book", args);
+    save.disabled = false;
+    if (error) { saved.className = "error"; saved.textContent = error.message; return; }
+    saved.className = "saved"; saved.textContent = "Saved";
+    setTimeout(load, 700);
+  };
+
+  return el("article", { className: "book" },
+    el("h2", { textContent: book.title }, ...(book.launch_set ? [el("span", { className: "launch", textContent: "Launch set" })] : [])),
+    el("div", { className: "by", textContent: `${book.author ?? "Unknown author"} · ${book.genre_id}` }),
+    el("div", { className: "row" }, el("span", {}, "Spice ", ...(book.needs_spice ? [todo("not yet")] : [])), spice),
+    el("div", { className: "row" }, el("span", {}, "Warnings ", ...(book.needs_warnings ? [todo("not yet")] : [])), warn),
+    el("div", { className: "row" }, el("span", {}, "Written for ", ...(book.needs_audience ? [todo("not yet")] : [])), audience),
+    el("p", {}, save, saved));
+}
+
+start();
+</script>
+</body>
+</html>

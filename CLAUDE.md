@@ -43,6 +43,7 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `.github/workflows/testflight.yml` | CI: generate, test, screenshots, TestFlight upload (skipped until Apple secrets exist). Skips database-only pushes |
 | `supabase/migrations/` | Postgres schema: catalog tables, provenance, `catalog_books` view (decodes as `Book`), `search_books()`, RLS |
 | `supabase/tests/` | pgTAP tests for the schema and the import function |
+| `admin/review.html` | Reviewers' page: email-code sign-in, then spice, warnings and audience through `review_book()`. Setup in `admin/README.md` |
 | `supabase/functions/import-open-library/` | Edge Function: Open Library → `import_open_library_book()`. `map.ts` (pure mapping), `handler.ts` (job, deps injected), `index.ts` (wiring); Deno tests run offline on real saved records in `fixtures/` |
 | `.github/workflows/database.yml` | CI: fresh local Supabase, apply migrations, lint, pgTAP (Linux, a few minutes) |
 
@@ -91,6 +92,9 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - 13 Dec: book cards. `catalog_books` has `cover_id`, `description`, `tags`; Browse and the book page show covers
   (`CoverView`, blaze fallback) and descriptions; on-device search matches tags. The importer takes the
   first-publication year from Open Library search when the work record has none. Docs-only pushes skip the iOS build.
+- 13 Dec: read/borrow/buy links (WorldCat, Open Library, Bookshop.org; Safari sheet), pull to refresh, a new app
+  icon (`design/icon.py`), and reviewers: `public.reviewers`, `review_list()`, `review_book()` (security definer,
+  records who and when) and the review page `admin/review.html` (see `admin/README.md`).
 - Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, Browse filters and sorting.
 - 37 tests, all passing on the last run.
 
@@ -102,6 +106,7 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
    Variables): `SUPABASE_URL` (https://<ref>.supabase.co) and `SUPABASE_PUBLISHABLE_KEY` (the publishable/anon key,
    which is safe in an app). The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
+   Then set up the review page (admin/README.md): email-code template, add each reviewer, add the warning terms.
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
 
 ## Known gaps
