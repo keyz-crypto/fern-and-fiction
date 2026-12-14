@@ -652,8 +652,13 @@ enum CabinScene {
         guard theme.extras.contains(.bushes) else { return }
         let leaf = plain(Scene3DPalette.bush, roughness: 0.95)
         let front = faces(theme).front
-        let spots: [(Float, Float)] = theme.porch ? [(-3.4, front + 0.4), (3.4, front + 0.5), (3.6, -0.5)]
-            : [(0.6, front + 0.4), (2.6, front + 0.4), (-2.6, front + 0.4), (3.6, -0.5)]
+        let row = front + 0.4
+        var spots: [(Float, Float)] = [(3.6, -0.5)]
+        if theme.porch {
+            spots += [(-3.4, row), (3.4, row + 0.1)]
+        } else {
+            spots += [(0.6, row), (2.6, row), (-2.6, row)]
+        }
         for (x, z) in spots {
             for _ in 0..<3 {
                 let ball = SCNSphere(radius: CGFloat(0.35 + 0.2 * rng.unit()))
