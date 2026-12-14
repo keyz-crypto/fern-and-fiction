@@ -29,6 +29,11 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
+        # The Supabase project the app reads its catalog from. Blank here, so test and screenshot builds show the
+        # sample shelf; the TestFlight workflow fills them from the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY
+        # repo variables. The publishable key is meant to ship in apps: it can only read what RLS allows guests.
+        SUPABASE_URL: ""
+        SUPABASE_PUBLISHABLE_KEY: ""
 
   FernFictionTests:
     type: bundle.unit-test

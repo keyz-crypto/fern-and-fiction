@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The books the app knows about. Today: a small bundled sample. Phase 3 replaces this with the Supabase
-/// catalog (`catalog_books`), whose rows decode as `Book`.
+/// The books the app knows about: the Supabase catalog (`catalog_books`, whose rows decode as `Book`) or the
+/// bundled sample shelf. `CatalogStore` decides which.
 ///
 /// A catalog never changes after it loads, so its sorted views are built once here: the village asks every
 /// cottage for its books on each redraw, and Browse searches on every keystroke.

@@ -30,6 +30,9 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       # A repo variable (not secret), e.g. com.yourname.fernfiction
       BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+      # Repo variables once the Supabase project exists. Unset, the TestFlight build shows the sample shelf.
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
 
     steps:
       - uses: actions/checkout@v4
@@ -134,6 +137,8 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            SUPABASE_URL="$SUPABASE_URL" \
+            SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
             CODE_SIGN_STYLE=Automatic
 
       - name: Upload to TestFlight

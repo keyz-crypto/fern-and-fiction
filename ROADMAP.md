@@ -49,7 +49,7 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [ ] Create the hosted Supabase project and link it (owner)
 - [x] Open Library import: `import-open-library` Edge Function and `import_open_library_book()` (matches by work key, edition key or ISBN; fills gaps, never overwrites; keeps raw records). Runs once the hosted project exists
 - [ ] Google Books import to fill gaps (years, descriptions, covers)
-- [ ] App reads the catalog from Supabase (`catalog_books`, `search_books`), sample catalog kept for offline tests
+- [x] App reads the catalog from Supabase (`catalog_books`), keeps the last good copy for offline, sample shelf when unconfigured. Search stays on the device (same folding as `search_books`)
 - [ ] Browse filters and sorting, book cards
 
 **Gate:** no made-up books or links; missing data shown honestly.

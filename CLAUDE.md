@@ -31,6 +31,7 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 |---|---|
 | `FernFiction/App/FernFictionApp.swift` | App entry; loads the bundled sample catalog |
 | `FernFiction/Model/Book.swift` | `Book`, `Genre` (8 cases), `Audience`, `SpiceLevel`; `alsoIn` (other cottages), `cottages`; `year`/`audience`/`spice`/`warnings` are `nil` when unknown |
+| `FernFiction/Model/CatalogStore.swift` | Which catalog the app shows: Supabase `catalog_books` (REST, guest key, paged), the copy saved on the device, or the bundled sample. Config from Info.plist `SupabaseURL`/`SupabaseKey` (build settings; blank = sample) |
 | `FernFiction/Model/Catalog.swift` | Catalog with indexes built once at load; `search` folds case/accents (ß→ss); `ReaderSortKey` (strict total order) |
 | `FernFiction/Views/RootView.swift` | Tab shell (Village, Browse, Library, Profile), cottage screen, Browse, Book page, `FactRow`, `Unmapped` dashed outline |
 | `FernFiction/Views/VillageView.swift` | Wander/List switch, `Season`, `Valley` palettes, `TrailLayout` geometry, map drawing, `CottageMarker` (door animation), `Signboard`, `SignPlate`, trail index |
@@ -85,14 +86,18 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - 11 Dec, after a critique of the plan: 8 cottages (books can stand in several; YA is an audience), launch set of
   150–300 fully reviewed books instead of 2,000, a reader test after Phase 3, audio deferred, benchmark made opt-in.
 - 13 Dec: Open Library import built (SQL function + Edge Function, both tested in CI). It runs once the hosted project exists.
-- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, app reads `catalog_books`.
+- 13 Dec: the app reads `catalog_books` when built with a Supabase URL and publishable key, saves the last good copy for
+  offline, and falls back to the sample. Test and screenshot builds have no config, so they always show the sample.
+- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, Browse filters and book cards.
 - 37 tests, all passing on the last run.
 
 ## Waiting on the owner
 
 1. Apple keys as GitHub secrets (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`) and the `BUNDLE_ID` variable,
    so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
-2. Create the hosted Supabase project and give the project ref (keys go in GitHub secrets, never in chat or the repo).
+2. Create the hosted Supabase project. Then add two repo *variables* (Settings > Secrets and variables > Actions >
+   Variables): `SUPABASE_URL` (https://<ref>.supabase.co) and `SUPABASE_PUBLISHABLE_KEY` (the publishable/anon key,
+   which is safe in an app). The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
 

@@ -8,6 +8,7 @@ enum Route: Hashable {
 
 struct RootView: View {
     let catalog: Catalog
+    var origin: CatalogStore.Origin = .sample
     @State private var villagePath: [Route] = []
     @State private var tab = "village"
     private let screen = UserDefaults.standard.string(forKey: "screen") ?? ""
@@ -33,7 +34,7 @@ struct RootView: View {
             NavigationStack { LibraryView() }
                 .tabItem { Label("Library", systemImage: "bookmark") }
                 .tag("library")
-            NavigationStack { ProfileView(catalog: catalog) }
+            NavigationStack { ProfileView(catalog: catalog, origin: origin) }
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag("profile")
         }
@@ -296,6 +297,16 @@ struct LibraryView: View {
 
 struct ProfileView: View {
     let catalog: Catalog
+    var origin: CatalogStore.Origin = .sample
+
+    /// Where the books on screen came from, in words.
+    static func dataLabel(_ origin: CatalogStore.Origin) -> String {
+        switch origin {
+        case .sample: "Sample"
+        case .live: "Live"
+        case .saved(let date): "Saved " + date.formatted(date: .abbreviated, time: .omitted)
+        }
+    }
 
     var body: some View {
         List {
@@ -306,7 +317,7 @@ struct ProfileView: View {
             }
             Section("About") {
                 LabeledContent("Books", value: "\(catalog.books.count)").listRowBackground(Theme.plate)
-                LabeledContent("Data", value: catalog.isSample ? "Sample" : "Live").listRowBackground(Theme.plate)
+                LabeledContent("Data", value: ProfileView.dataLabel(origin)).listRowBackground(Theme.plate)
             }
         }
         .scrollContentBackground(.hidden)

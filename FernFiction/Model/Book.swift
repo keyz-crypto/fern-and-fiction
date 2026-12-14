@@ -96,6 +96,8 @@ struct Book: Codable, Identifiable, Hashable {
 
 extension Book {
     /// `also_in` and `audience` may be missing in older JSON: no other cottages, audience unknown.
+    /// A cottage in `also_in` that this version of the app doesn't know is left out, not an error: the book still
+    /// stands in its home cottage.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(String.self, forKey: .id),
@@ -103,7 +105,7 @@ extension Book {
                   author: try c.decode(String.self, forKey: .author),
                   year: try c.decodeIfPresent(Int.self, forKey: .year),
                   genre: try c.decode(Genre.self, forKey: .genre),
-                  alsoIn: try c.decodeIfPresent([Genre].self, forKey: .alsoIn) ?? [],
+                  alsoIn: (try c.decodeIfPresent([String].self, forKey: .alsoIn) ?? []).compactMap(Genre.init(rawValue:)),
                   audience: try c.decodeIfPresent(Audience.self, forKey: .audience),
                   isbn13: try c.decodeIfPresent(String.self, forKey: .isbn13),
                   spice: try c.decodeIfPresent(SpiceLevel.self, forKey: .spice),
