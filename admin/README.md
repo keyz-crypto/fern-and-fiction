@@ -3,6 +3,8 @@
 `review.html` is where reviewers record spice, content warnings and who a book is written for. It is one file:
 open it in a browser (double-click works). The app shows "Not yet reviewed" until a reviewer saves a review.
 
+How to score spice and which warnings to tick: [REVIEWING.md](../REVIEWING.md). Read it before your first review.
+
 ## One-time setup (owner, in Supabase)
 
 1. **Email codes.** Authentication › Emails › "Magic link" template: include `{{ .Token }}` so the email carries a
