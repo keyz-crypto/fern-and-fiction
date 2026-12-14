@@ -92,6 +92,8 @@ jobs:
             shoot "cottage-$mode" -screen cottage
             shoot "book-$mode" -screen book
             shoot "browse-$mode" -screen browse
+            shoot "browse-filters-$mode" -screen browse-filters
+            shoot "browse-filtered-$mode" -screen browse-filtered
             for season in spring summer autumn winter; do
               shoot "season-$season-$mode" -screen map -season "$season"
             done

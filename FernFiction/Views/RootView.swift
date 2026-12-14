@@ -49,15 +49,15 @@ struct RootView: View {
         .onAppear(perform: openLaunchScreen)
     }
 
-    /// Screenshot hook: `-screen village|village-door|map|map-end|map-mid|list|cottage|book|browse` opens that
-    /// screen at launch.
+    /// Screenshot hook: `-screen village|village-door|map|map-end|map-mid|list|cottage|book|browse|browse-filters|
+    /// browse-filtered` opens that screen at launch.
     private func openLaunchScreen() {
         switch screen {
         case "list": UserDefaults.standard.set("List", forKey: "villageMode")
         case "cottage": villagePath = [.cottage(.fantasy)]
         case "book":
             if let book = catalog.books(in: .fantasy).first { villagePath = [.cottage(.fantasy), .book(book)] }
-        case "browse": tab = "browse"
+        case "browse", "browse-filters", "browse-filtered": tab = "browse"
         case "village", "village-door": UserDefaults.standard.set("Wander", forKey: "villageMode")
         case "map", "map-end", "map-mid": UserDefaults.standard.set("Map", forKey: "villageMode")
         default: break
@@ -110,9 +110,23 @@ struct BrowseView: View {
     var notice: String? = nil
     var refresh: (() async -> Void)? = nil
     @State private var query = ""
+    @State private var filter: BrowseFilter
+    @State private var showFilters: Bool
+
+    init(catalog: Catalog, notice: String? = nil, refresh: (() async -> Void)? = nil) {
+        self.catalog = catalog
+        self.notice = notice
+        self.refresh = refresh
+        // Screenshot hooks: `-screen browse-filters` opens the sheet; `-screen browse-filtered` filters to Mild or
+        // less with no sexual assault, which on the unreviewed sample shelf shows the "not yet reviewed" empty state.
+        let screen = UserDefaults.standard.string(forKey: "screen")
+        _showFilters = State(initialValue: screen == "browse-filters")
+        _filter = State(initialValue: screen == "browse-filtered"
+            ? BrowseFilter(spice: [.noSpice, .mild], leaveOut: ["Sexual assault"]) : BrowseFilter())
+    }
 
     var body: some View {
-        let results = catalog.search(query)
+        let results = catalog.browse(query, filter: filter)
         let list = List {
             if let notice, query.isEmpty {
                 Label(notice, systemImage: "wifi.exclamationmark")
@@ -120,26 +134,41 @@ struct BrowseView: View {
                     .foregroundStyle(Theme.inkSoft)
                     .listRowBackground(Theme.plate)
             }
-            if catalog.isSample && query.isEmpty {
+            if catalog.isSample && query.isEmpty && !filter.isActive {
                 SampleBanner()
+            }
+            if filter.isActive || filter.sort != .title {
+                FilterSummary(filter: filter, count: results.count, edit: { showFilters = true },
+                              clear: { filter = BrowseFilter() })
             }
             ForEach(results) { book in
                 NavigationLink { BookDetailView(book: book) } label: {
                     HStack(spacing: 12) {
                         CoverView(book: book, width: 40)
-                        BookRow(book: book)
+                        BookRow(book: book, unreviewed: filter.unreviewedParts(of: book))
                     }
                 }
                 .listRowBackground(Theme.plate)
             }
         }
-        .overlay {
-            if results.isEmpty { ContentUnavailableView.search(text: query) }
-        }
+        .overlay { if results.isEmpty { empty } }
         .scrollContentBackground(.hidden)
         .background(Theme.ground)
         .searchable(text: $query, prompt: "Title, author, mood or trope")
         .navigationTitle("Browse")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showFilters = true } label: {
+                    Label("Filter and sort", systemImage: filter.isActive
+                          ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                }
+                .tint(Theme.accent)
+                .accessibilityValue(filter.isActive ? "\(filter.count) on" : "Off")
+            }
+        }
+        .sheet(isPresented: $showFilters) {
+            FilterSheet(filter: $filter) { catalog.browse(query, filter: $0).count }
+        }
         // Pull to refresh only where there is a catalog server to ask.
         if let refresh {
             list.refreshable { await refresh() }
@@ -147,16 +176,69 @@ struct BrowseView: View {
             list
         }
     }
+
+    /// Whether showing books not yet reviewed would list something.
+    private var unreviewedWouldMatch: Bool {
+        var wider = filter
+        wider.showUnreviewed = true
+        return !catalog.browse(query, filter: wider).isEmpty
+    }
+
+    /// Why nothing is listed, and the one change that would list something.
+    @ViewBuilder private var empty: some View {
+        if filter.needsReviews && !filter.showUnreviewed && unreviewedWouldMatch {
+            ContentUnavailableView {
+                Label { Text("No reviewed books match").font(.poster(26, relativeTo: .title2)) }
+                    icon: { Image(systemName: "leaf") }
+            } description: {
+                Text("Books nobody has reviewed for spice, warnings or audience yet are hidden while those filters are on, so an unchecked book never slips through.")
+                    .font(.reading(.subheadline))
+            } actions: {
+                Button("Show books not yet reviewed") { filter.showUnreviewed = true }
+                    .font(.reading(.body, weight: 600))
+                    .tint(Theme.accent)
+            }
+        } else if !query.isEmpty {
+            ContentUnavailableView.search(text: query)
+        } else if filter.isActive {
+            ContentUnavailableView {
+                Label { Text("Nothing matches").font(.poster(26, relativeTo: .title2)) }
+                    icon: { Image(systemName: "line.3.horizontal.decrease.circle") }
+            } description: {
+                Text("No book in the catalog fits all of these filters.").font(.reading(.subheadline))
+            } actions: {
+                Button("Clear filters") { filter = BrowseFilter() }
+                    .font(.reading(.body, weight: 600))
+                    .tint(Theme.accent)
+            }
+        }
+    }
 }
 
 struct BookRow: View {
     let book: Book
+    /// Parts a filter asked about that nobody has reviewed yet ("spice", "warnings"), shown so an unchecked book
+    /// is never mistaken for a match.
+    var unreviewed: [String] = []
+
+    static func note(_ parts: [String]) -> String {
+        let joined = parts.joined(separator: " and ")
+        return joined.prefix(1).uppercased() + joined.dropFirst() + " not yet reviewed"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(book.title).font(.reading(.body, weight: 600)).foregroundStyle(Theme.ink)
             Text(book.year.map { "\(book.author) · \(String($0))" } ?? book.author)
                 .font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
+            if !unreviewed.isEmpty {
+                Text(Self.note(unreviewed))
+                    .font(.reading(.caption1, weight: 500))
+                    .foregroundStyle(Theme.inkSoft)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .overlay(Unmapped(cornerRadius: 2))
+                    .padding(.top, 4)
+            }
         }
         .padding(.vertical, 2)
     }

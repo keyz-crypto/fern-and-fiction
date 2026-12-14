@@ -55,7 +55,7 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [ ] Google Books import to fill gaps (years, descriptions, covers)
 - [x] App reads the catalog from Supabase (`catalog_books`), keeps the last good copy for offline, sample shelf when unconfigured. Search stays on the device (same folding as `search_books`)
 - [x] Book cards: covers (Open Library) in Browse and on the book page, descriptions, search by mood and trope on the device; first-publication years from Open Library search
-- [ ] Browse filters and sorting
+- [x] Browse filters and sorting: cottages, spice levels, warnings to leave out, audience; sort by title, year or spice. Unreviewed books are hidden while a filter needs that review, unless the reader asks to see them (marked "not yet reviewed")
 
 **Gate:** no made-up books or links; missing data shown honestly.
 

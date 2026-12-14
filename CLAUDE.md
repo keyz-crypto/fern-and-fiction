@@ -64,7 +64,7 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 
 - A newer push cancels the older run.
 - A property test failure prints `Replay with PROPERTY_SEED=<n>`; the seed reproduces it exactly.
-- Screenshot launch arguments: `-screen village|village-door|map|map-mid|map-end|list|cottage|book|browse`,
+- Screenshot launch arguments: `-screen village|village-door|map|map-mid|map-end|list|cottage|book|browse|browse-filters|browse-filtered`,
   `-season spring|summer|autumn|winter` (Map), `-lastCottage <genre>` (which cabin Wander opens at). The workflow shoots
   every screen in light and dark, each season on the Map, and the 3D village at all eight cabins.
 - Database: change the schema only with a new migration (`npx -y supabase@3.6.0 migration new <name>`), never by editing
