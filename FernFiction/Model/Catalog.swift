@@ -40,8 +40,8 @@ final class Catalog {
     /// Each cottage's books, by title: every book on the shelf of each of its `cottages`, once.
     /// Appending in `byTitle`'s order keeps every shelf in reader order.
     private let byGenre: [Genre: [Book]]
-    /// Title and author with case and accents folded away, in `byTitle`'s order.
-    private let searchKeys: [(title: String, author: String)]
+    /// Title, author and tag names with case and accents folded away, in `byTitle`'s order.
+    private let searchKeys: [(title: String, author: String, tags: [String])]
 
     init(books: [Book], isSample: Bool) {
         self.books = books
@@ -53,7 +53,7 @@ final class Catalog {
             for genre in book.cottages { shelves[genre, default: []].append(book) }
         }
         byGenre = shelves
-        searchKeys = sorted.map { (Catalog.searchKey($0.title), Catalog.searchKey($0.author)) }
+        searchKeys = sorted.map { (Catalog.searchKey($0.title), Catalog.searchKey($0.author), $0.tags.map(Catalog.searchKey)) }
     }
 
     /// Reader order for titles: case and accents folded away, so "the" sits beside "The" and "é" beside "e".
@@ -90,12 +90,13 @@ final class Catalog {
         byGenre[genre] ?? []
     }
 
-    /// Case- and accent-insensitive match on title or author. An empty query returns everything, by title.
+    /// Case- and accent-insensitive match on title, author or a tag ("enemies to lovers"). An empty query returns
+    /// everything, by title.
     func search(_ query: String) -> [Book] {
         let q = Catalog.searchKey(query.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !q.isEmpty else { return byTitle }
         var found: [Book] = []
-        for (book, key) in zip(byTitle, searchKeys) where key.title.contains(q) || key.author.contains(q) {
+        for (book, key) in zip(byTitle, searchKeys) where key.title.contains(q) || key.author.contains(q) || key.tags.contains(where: { $0.contains(q) }) {
             found.append(book)
         }
         return found

@@ -3,10 +3,11 @@ name: Test and ship to TestFlight
 on:
   push:
     branches: [main]
-    # Database-only changes are tested by database.yml; they don't need a 20-minute iOS build.
-    paths-ignore: ['supabase/**', '.github/workflows/database.yml']
+    # Database-only changes are tested by database.yml, and notes, design sheets and review files don't change the
+    # app: none of them need a 20-minute iOS build. DESIGN.md is a note too; StyleRuleTests read the code, not it.
+    paths-ignore: ['supabase/**', '.github/workflows/database.yml', '**.md', 'design/**', '.impeccable/**']
   pull_request:
-    paths-ignore: ['supabase/**', '.github/workflows/database.yml']
+    paths-ignore: ['supabase/**', '.github/workflows/database.yml', '**.md', 'design/**', '.impeccable/**']
   workflow_dispatch:
     inputs:
       benchmarks:

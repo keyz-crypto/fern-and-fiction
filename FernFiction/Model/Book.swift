@@ -69,11 +69,24 @@ struct Book: Codable, Identifiable, Hashable {
     let spice: SpiceLevel?
     /// `nil` until reviewed. An empty array means reviewed and nothing to warn about.
     let warnings: [String]?
+    /// Open Library cover id. `nil` when no cover is known; the app then shows the book's trail blaze.
+    var coverID: Int? = nil
+    /// The provider's description, as given. `nil` when there is none.
+    var about: String? = nil
+    /// Sub-genre, mood and trope names. Search matches them, like the server's `search_books`.
+    var tags: [String] = []
 
     enum CodingKeys: String, CodingKey {
-        case id, title, author, year, genre, isbn13, spice, warnings
+        case id, title, author, year, genre, isbn13, spice, warnings, tags
         case alsoIn = "also_in"
         case audience
+        case coverID = "cover_id"
+        case about = "description"
+    }
+
+    /// The cover image, medium size (about 180 points wide), from Open Library's cover service.
+    var coverURL: URL? {
+        coverID.map { URL(string: "https://covers.openlibrary.org/b/id/\($0)-M.jpg")! }
     }
 
     static let notReviewed = "Not yet reviewed"
@@ -95,7 +108,8 @@ struct Book: Codable, Identifiable, Hashable {
 }
 
 extension Book {
-    /// `also_in` and `audience` may be missing in older JSON: no other cottages, audience unknown.
+    /// `also_in`, `audience`, `cover_id`, `description` and `tags` may be missing in older JSON (the bundled sample,
+    /// a copy saved by an earlier version): no other cottages, audience unknown, no cover, no description, no tags.
     /// A cottage in `also_in` that this version of the app doesn't know is left out, not an error: the book still
     /// stands in its home cottage.
     init(from decoder: Decoder) throws {
@@ -109,6 +123,9 @@ extension Book {
                   audience: try c.decodeIfPresent(Audience.self, forKey: .audience),
                   isbn13: try c.decodeIfPresent(String.self, forKey: .isbn13),
                   spice: try c.decodeIfPresent(SpiceLevel.self, forKey: .spice),
-                  warnings: try c.decodeIfPresent([String].self, forKey: .warnings))
+                  warnings: try c.decodeIfPresent([String].self, forKey: .warnings),
+                  coverID: try c.decodeIfPresent(Int.self, forKey: .coverID),
+                  about: try c.decodeIfPresent(String.self, forKey: .about),
+                  tags: try c.decodeIfPresent([String].self, forKey: .tags) ?? [])
     }
 }

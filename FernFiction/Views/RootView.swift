@@ -111,7 +111,7 @@ struct BrowseView: View {
             ForEach(results) { book in
                 NavigationLink { BookDetailView(book: book) } label: {
                     HStack(spacing: 12) {
-                        BlazeView(blaze: book.genre.blaze, size: 24)
+                        CoverView(book: book, width: 40)
                         BookRow(book: book)
                     }
                 }
@@ -123,7 +123,7 @@ struct BrowseView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.ground)
-        .searchable(text: $query, prompt: "Title or author")
+        .searchable(text: $query, prompt: "Title, author, mood or trope")
         .navigationTitle("Browse")
     }
 }
@@ -162,6 +162,21 @@ struct BookDetailView: View {
                     }
                     .background(Theme.plate, in: RoundedRectangle(cornerRadius: 2))
                 }
+                if let about = book.about {
+                    section("About this book") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(about)
+                                .font(.reading(.body))
+                                .foregroundStyle(Theme.ink)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("Description from Open Library")
+                                .font(.reading(.footnote))
+                                .foregroundStyle(Theme.inkSoft)
+                        }
+                    }
+                    .padding(.top, 28)
+                }
                 section("Read, borrow or buy") {
                     Text("Library, ebook and bookshop links are on the way.")
                         .font(.reading(.body))
@@ -182,6 +197,9 @@ struct BookDetailView: View {
     /// Title in the poster face, byline on one baseline, then the book's trail sign: the same board as in the village.
     private var header: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if book.coverURL != nil {
+                CoverView(book: book, width: 120)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title)
                     .font(.poster(44, relativeTo: .largeTitle))
@@ -224,6 +242,32 @@ struct BookDetailView: View {
                 .accessibilityAddTraits(.isHeader)
             content()
         }
+    }
+}
+
+/// A book's cover from Open Library at a 2:3 shape. Until it loads, or when the book has no cover or it fails to
+/// load, the book's trail blaze stands in on a plate, so a row never jumps or shows a broken image. Decorative:
+/// the title beside it is what VoiceOver reads.
+struct CoverView: View {
+    let book: Book
+    let width: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 2)
+        AsyncImage(url: book.coverURL, transaction: Transaction(animation: nil)) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else {
+                ZStack {
+                    Theme.plate
+                    BlazeView(blaze: book.genre.blaze, size: min(24, width * 0.6))
+                }
+            }
+        }
+        .frame(width: width, height: width * 1.5)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.ink.opacity(0.12), lineWidth: 1))
+        .accessibilityHidden(true)
     }
 }
 

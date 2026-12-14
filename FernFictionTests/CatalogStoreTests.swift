@@ -9,9 +9,11 @@ final class CatalogStoreTests: XCTestCase {
     static let rows = """
     [
       {"id":"wuthering-heights","title":"Wuthering Heights","author":"Emily Brontë","year":1847,"genre":"romance",
-       "also_in":["literary","historical"],"audience":null,"isbn13":"9780306406157","spice":1,"warnings":["Death"]},
+       "also_in":["literary","historical"],"audience":null,"isbn13":"9780306406157","spice":1,"warnings":["Death"],
+       "cover_id":null,"description":null,"tags":[]},
       {"id":"dune","title":"Dune","author":"Frank Herbert","year":null,"genre":"sciFi",
-       "also_in":[],"audience":"young_adult","isbn13":null,"spice":null,"warnings":null}
+       "also_in":[],"audience":"young_adult","isbn13":null,"spice":null,"warnings":null,
+       "cover_id":15166231,"description":"Set on the desert planet Arrakis.","tags":["Space Opera","Chosen One"]}
     ]
     """
 
@@ -31,6 +33,24 @@ final class CatalogStoreTests: XCTestCase {
         XCTAssertEqual(dune.audience, .youngAdult)
         XCTAssertEqual(dune.spiceLabel, Book.notReviewed)
         XCTAssertEqual(dune.warningsLabel, Book.notReviewed, "null warnings are unreviewed, never \"None noted\"")
+        XCTAssertEqual(dune.coverURL?.absoluteString, "https://covers.openlibrary.org/b/id/15166231-M.jpg")
+        XCTAssertEqual(dune.about, "Set on the desert planet Arrakis.")
+        XCTAssertEqual(dune.tags, ["Space Opera", "Chosen One"])
+        XCTAssertNil(wh.coverURL, "no cover id, no cover: the row shows the trail blaze")
+        XCTAssertNil(wh.about)
+    }
+
+    func testSearchFindsMoodsAndTropes() throws {
+        let catalog = Catalog(books: try Catalog.decodeRows(Data(Self.rows.utf8)).books, isSample: false)
+        XCTAssertEqual(catalog.search("chosen one").map(\.id), ["dune"])
+        XCTAssertEqual(catalog.search("SPACE").map(\.id), ["dune"], "tags fold case like titles")
+        XCTAssertEqual(catalog.search("bronte").map(\.id), ["wuthering-heights"], "titles and authors still match")
+    }
+
+    func testSampleBooksCarryOpenLibraryCovers() {
+        let books = Self.sample().books
+        XCTAssertGreaterThan(books.filter { $0.coverID != nil }.count, books.count / 2)
+        XCTAssertTrue(books.contains { $0.coverID == nil }, "a few have none, so the blaze fallback shows too")
     }
 
     func testRowsTheAppCannotReadAreSkippedNotFatal() throws {
@@ -51,7 +71,8 @@ final class CatalogStoreTests: XCTestCase {
     func testSelectedColumnsAreTheBookFields() throws {
         // Every field set, since nil fields are left out when encoding.
         let book = Book(id: "a", title: "A", author: "X", year: 2000, genre: .fantasy, alsoIn: [.horror],
-                        audience: .adult, isbn13: "9780306406157", spice: .mild, warnings: [])
+                        audience: .adult, isbn13: "9780306406157", spice: .mild, warnings: [],
+                        coverID: 15166231, about: "Set on Arrakis.", tags: ["Space Opera"])
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(book)) as! [String: Any]
         XCTAssertEqual(Set(SupabaseCatalog.columns.split(separator: ",").map(String.init)), Set(encoded.keys))
     }

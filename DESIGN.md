@@ -297,12 +297,15 @@ Opens with the cottage interior (above) as its first row.
 A "N stops" section of plate rows, each led by its stop number in Poster type, rust by day and marigold at dusk. Opening a cottage records it as "you are here".
 
 ### Book detail
-A trail-guide page on the ground, not a grouped list. From the top: the title in the poster face (44pt); the byline in Libre Franklin on one baseline; the book's trail as a village signboard (oat, 2px radius, blaze painted on, a 4×12 post in the title ink); one run of the dashed trail (4pt, dash 10/9, in `Theme.trail`) as the page's only rule; "Before you read" with Spice and Content warnings on a single plate (`Theme.plate`, 2px radius, hairline between rows); "Read, borrow or buy" in a dashed outline. Spacing: 20pt side margins, 16pt header gaps, 24pt around the trail rule, 28pt between sections, 10pt from a section heading to its content. At accessibility text sizes a fact's label and value stack instead of sitting side by side.
+A trail-guide page on the ground, not a grouped list. From the top: the cover (120pt wide) when the book has one; the title in the poster face (44pt); the byline in Libre Franklin on one baseline; the book's trail as a village signboard (oat, 2px radius, blaze painted on, a 4×12 post in the title ink); one run of the dashed trail (4pt, dash 10/9, in `Theme.trail`) as the page's only rule; "Before you read" with Spice and Content warnings on a single plate (`Theme.plate`, 2px radius, hairline between rows); "About this book" (when there is a description) in reading body with 3pt extra leading and a footnote crediting Open Library; "Read, borrow or buy" in a dashed outline. Spacing: 20pt side margins, 16pt header gaps, 24pt around the trail rule, 28pt between sections, 10pt from a section heading to its content. At accessibility text sizes a fact's label and value stack instead of sitting side by side.
 
 **The Unmapped Rule (the page's signature).** Anything not surveyed yet sits in a dashed outline: ink-soft at 70%, 1.5pt, dash 4/3, the trail's dash in miniature. Reviewed facts print solid in ink. So "Not yet reviewed" and "links are on the way" read as gaps on the map, never as answers. A missing review reads "Not yet reviewed", never "none"; a reviewed book with no warnings reads "None noted".
 
 ### Browse
-A searchable list of plate rows, each with a 24pt plated blaze and a book row. The system "no results" view handles empty searches.
+A searchable list of plate rows ("Title, author, mood or trope"), each led by the book's cover (`CoverView`, 40pt wide) and a book row. The system "no results" view handles empty searches.
+
+### Cover
+`CoverView`: the Open Library cover at 2:3, 2px radius, a 1pt ink hairline at 12%. Until it loads, or when a book has no cover or it fails, the book's plated blaze stands on a plate in the same frame, so rows never jump and no broken image shows. Decorative to VoiceOver: the title beside it is what's read. Covers sit in rows and at the head of the Book page only; never a carousel.
 
 ### Sample banner
 An oat row with a leaf symbol and footnote charcoal text, shown at the top of the List view and Browse (when not searching) while the catalog is a sample. On Wander the trail-end sign carries the same fact ("These are sample books while the catalog is built."); the sky stays clear of body text.

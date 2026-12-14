@@ -17,6 +17,7 @@ struct ReferenceCatalog {
         return all.filter {
             $0.title.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || $0.author.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                || $0.tags.contains { $0.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }
     }
 }

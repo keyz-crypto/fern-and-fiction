@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(33);
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Slugs
@@ -48,6 +48,11 @@ select results_eq(
   $$ select publisher, published_date, page_count, language, ol_cover_id from editions where ol_edition_key = 'OL22597282M' $$,
   $$ values ('Ace Books', '1987', 535, 'eng', 15166231) $$,
   'edition details are kept as Open Library gives them');
+
+select results_eq(
+  $$ select cover_id, description, tags from catalog_books where id = 'dune' $$,
+  $$ values (15166231, 'Set on the desert planet Arrakis.', '{}'::text[]) $$,
+  'a book card has its cover and description, and an empty tag list');
 
 select results_eq(
   $$ select external_id, payload from source_records order by external_id $$,
@@ -108,6 +113,12 @@ select results_eq(
   $$ select genre, also_in, spice::int, audience::text from catalog_books where id = 'dune' $$,
   $$ values ('sciFi', array['fantasy'], 1, 'adult') $$,
   'asking for a second cottage adds it; the home cottage and reviewed fields stay');
+
+insert into tags (id, kind, name) values
+  ('space-opera', 'subgenre', 'Space Opera'), ('chosen-one', 'trope', 'Chosen One'), ('bleak', 'mood', 'Bleak');
+insert into work_tags select w.id, t.id from works w, tags t where w.slug = 'dune';
+select is((select tags from catalog_books where id = 'dune'), array['Space Opera', 'Bleak', 'Chosen One'],
+  'tags are listed by kind (sub-genre, mood, trope), then name, so the app can search them');
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Slugs never collide

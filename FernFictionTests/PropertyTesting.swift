@@ -85,7 +85,10 @@ enum Gen {
                     year: int(0...5, &rng) == 0 ? nil : int(1600...2030, &rng), genre: genre, alsoIn: alsoIn,
                     audience: bool(&rng) ? nil : Audience.allCases.randomElement(using: &rng),
                     isbn13: bool(&rng) ? nil : String((0..<13).map { _ in Character(String(int(0...9, &rng))) }),
-                    spice: spice, warnings: warnings)
+                    spice: spice, warnings: warnings,
+                    coverID: bool(&rng) ? nil : int(1...20_000_000, &rng),
+                    about: bool(&rng) ? nil : text(maxLength: 40, &rng),
+                    tags: (0..<int(0...2, &rng)).map { _ in nonEmptyText(maxLength: 2 + size, &rng) })
     }
 
     static func books(size: Int, _ rng: inout SeededRandom) -> [Book] {

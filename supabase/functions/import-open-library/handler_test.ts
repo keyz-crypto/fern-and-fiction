@@ -1,16 +1,18 @@
 // The import job end to end, offline: Open Library is served from fixtures/, the database is a recorder.
 import { assertEquals, assertMatch } from "jsr:@std/assert@1";
 import { type Deps, makeHandler, MAX_BOOKS, parseRequest } from "./handler.ts";
-import type { Genre, MappedBook } from "./map.ts";
+import { type Genre, type MappedBook, searchPath } from "./map.ts";
 import { fixture } from "./fixtures.ts";
 
 const ROUTES: Record<string, string> = {
-  "/isbn/9780441172719": "edition-9780441172719",
-  "/works/OL893414W": "work-OL893414W",
-  "/authors/OL79034A": "author-OL79034A",
-  "/isbn/9781649374042": "edition-9781649374042",
-  "/works/OL29226517W": "work-OL29226517W",
-  "/authors/OL7825177A": "author-OL7825177A",
+  "/isbn/9780441172719.json": "edition-9780441172719",
+  "/works/OL893414W.json": "work-OL893414W",
+  "/authors/OL79034A.json": "author-OL79034A",
+  [searchPath("OL893414W")]: "search-OL893414W",
+  "/isbn/9781649374042.json": "edition-9781649374042",
+  "/works/OL29226517W.json": "work-OL29226517W",
+  "/authors/OL7825177A.json": "author-OL7825177A",
+  [searchPath("OL29226517W")]: "search-OL29226517W",
 };
 
 function fakeDeps(overrides: Partial<Deps> = {}) {
@@ -66,17 +68,19 @@ Deno.test("imports each book, reports a missing ISBN, and finishes the run with 
     ],
   });
   assertEquals(calls.paths, [
-    "/isbn/9780441172719",
-    "/works/OL893414W",
-    "/authors/OL79034A",
-    "/isbn/9780306406157",
-    "/isbn/9781649374042",
-    "/works/OL29226517W",
-    "/authors/OL7825177A",
+    "/isbn/9780441172719.json",
+    "/works/OL893414W.json",
+    "/authors/OL79034A.json",
+    searchPath("OL893414W"),
+    "/isbn/9780306406157.json",
+    "/isbn/9781649374042.json",
+    "/works/OL29226517W.json",
+    "/authors/OL7825177A.json",
+    searchPath("OL29226517W"),
   ]);
-  assertEquals(calls.imported.map((c) => [c.runId, c.genre, c.book.edition.key]), [
-    [7, "sciFi", "OL22597282M"],
-    [7, "romantasy", "OL39767438M"],
+  assertEquals(calls.imported.map((c) => [c.runId, c.genre, c.book.edition.key, c.book.work.first_published_year]), [
+    [7, "sciFi", "OL22597282M", 1965],
+    [7, "romantasy", "OL39767438M", 2023],
   ]);
   assertEquals(calls.finished, [{ runId: 7, error: "9780306406157: not on Open Library" }]);
 });
@@ -131,4 +135,13 @@ Deno.test("parseRequest says what is wrong", () => {
   assertEquals(parseRequest({ books: [book("978-0-306-40615-7", "literary")] }), [
     { isbn13: "9780306406157", genre: "literary" },
   ]);
+});
+
+Deno.test("a failed year search leaves the year missing and still imports the book", async () => {
+  const { deps, calls } = fakeDeps();
+  const plain = deps.openLibrary;
+  deps.openLibrary = (path) => path.startsWith("/search.json") ? Promise.reject(new Error("HTTP 503")) : plain(path);
+  const res = await makeHandler(deps)(post({ books: [{ isbn13: "9780441172719", genre: "sciFi" }] }));
+  assertEquals((await res.json()).results[0].status, "imported");
+  assertEquals(calls.imported[0].book.work.first_published_year, null);
 });

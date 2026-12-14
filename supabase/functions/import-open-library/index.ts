@@ -26,7 +26,7 @@ async function openLibrary(path: string): Promise<unknown | null> {
     if (wait > 0) await sleep(wait);
     lastRequest = Date.now();
 
-    const res = await fetch(`${OPEN_LIBRARY}${path}.json`, {
+    const res = await fetch(`${OPEN_LIBRARY}${path}`, {
       headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
       redirect: "follow",
       signal: AbortSignal.timeout(15_000),

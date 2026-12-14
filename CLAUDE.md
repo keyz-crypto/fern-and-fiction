@@ -88,7 +88,10 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - 13 Dec: Open Library import built (SQL function + Edge Function, both tested in CI). It runs once the hosted project exists.
 - 13 Dec: the app reads `catalog_books` when built with a Supabase URL and publishable key, saves the last good copy for
   offline, and falls back to the sample. Test and screenshot builds have no config, so they always show the sample.
-- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, Browse filters and book cards.
+- 13 Dec: book cards. `catalog_books` has `cover_id`, `description`, `tags`; Browse and the book page show covers
+  (`CoverView`, blaze fallback) and descriptions; on-device search matches tags. The importer takes the
+  first-publication year from Open Library search when the work record has none. Docs-only pushes skip the iOS build.
+- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, Browse filters and sorting.
 - 37 tests, all passing on the last run.
 
 ## Waiting on the owner

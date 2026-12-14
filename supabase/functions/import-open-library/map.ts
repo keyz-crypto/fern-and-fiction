@@ -74,7 +74,27 @@ export interface MappedBook {
     cover_id: number | null;
   };
   authors: { key: string; name: string }[];
-  raw: { edition: OLEdition; work: OLWork; authors: OLAuthor[] };
+  raw: { edition: OLEdition; work: OLWork; authors: OLAuthor[]; search: OLSearchDoc | null };
+}
+
+/** One document from Open Library's search, asked for only its first-publication year. */
+export interface OLSearchDoc {
+  key: string;
+  first_publish_year?: number;
+  [field: string]: unknown;
+}
+
+/** The search path that finds a work's first-publication year (work records usually leave it out). */
+export function searchPath(workKey: string): string {
+  const q = encodeURIComponent(`key:/works/${workKey}`);
+  return `/search.json?q=${q}&fields=key,first_publish_year&limit=1`;
+}
+
+/** The search document for this work from a search response, or null. */
+export function searchDocFor(response: unknown, workKey: string): OLSearchDoc | null {
+  const docs = (response as { docs?: unknown })?.docs;
+  if (!Array.isArray(docs)) return null;
+  return (docs as OLSearchDoc[]).find((d) => d?.key === `/works/${workKey}`) ?? null;
 }
 
 /** A record that can't become a book. The message says which field and why. */
@@ -170,13 +190,15 @@ export function authorKeysOf(work: OLWork, edition: OLEdition): string[] {
 
 /**
  * Builds the book for one requested ISBN from the edition Open Library returned for it, the edition's work and the
- * work's authors (fetched by authorKeysOf, in that order).
+ * work's authors (fetched by authorKeysOf, in that order), and the work's search document when the work record
+ * gives no year: Open Library's search works out the first-publication year from all the work's editions.
  */
 export function mapBook(
   requestedIsbn: string,
   edition: OLEdition,
   work: OLWork,
   authors: OLAuthor[],
+  search: OLSearchDoc | null = null,
 ): MappedBook {
   const editionKey = keyId(edition.key, "M");
   if (editionKey === null) throw new MappingError(`"${edition.key}" is not an Open Library edition key`);
@@ -204,7 +226,8 @@ export function mapBook(
       key: workKey,
       title,
       subtitle: text(work.subtitle),
-      first_published_year: year(work.first_publish_date),
+      first_published_year: year(work.first_publish_date) ??
+        (search?.key === work.key ? year(String(search.first_publish_year ?? "")) : null),
       description: description(work.description),
     },
     edition: {
@@ -218,6 +241,6 @@ export function mapBook(
       cover_id: (edition.covers ?? []).map(positiveInt).find((c) => c !== null) ?? null,
     },
     authors: mappedAuthors,
-    raw: { edition, work, authors },
+    raw: { edition, work, authors, search },
   };
 }

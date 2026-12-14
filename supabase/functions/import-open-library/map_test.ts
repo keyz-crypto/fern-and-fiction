@@ -12,6 +12,9 @@ import {
   type OLAuthor,
   type OLEdition,
   type OLWork,
+  type OLSearchDoc,
+  searchDocFor,
+  searchPath,
   workKeyOf,
   year,
 } from "./map.ts";
@@ -48,7 +51,7 @@ Deno.test("Dune: ISBN-10 only edition, plain-string description, no first-public
     cover_id: 15166231,
   });
   assertEquals(book.authors, [{ key: "OL79034A", name: "Frank Herbert" }]);
-  assertEquals(book.raw, { edition, work, authors: [author] });
+  assertEquals(book.raw, { edition, work, authors: [author], search: null });
 });
 
 Deno.test("Fourth Wing: ISBN-13 listed, text-object description, placeholder cover skipped", async () => {
@@ -121,4 +124,25 @@ Deno.test("keys, years and descriptions", () => {
   assertEquals(description({ type: "/type/text", value: " a\r\nb " }), "a\nb");
   assertEquals(description("   "), null);
   assertEquals(description(null), null);
+});
+
+Deno.test("the first-publication year comes from Open Library search when the work record has none", async () => {
+  const { edition, work, author } = await load("9780441172719", "OL893414W", "OL79034A");
+  const response = await fixture<unknown>("search-OL893414W");
+  const doc = searchDocFor(response, "OL893414W");
+  assertEquals(doc?.first_publish_year, 1965);
+  const book = mapBook("9780441172719", edition, work, [author], doc);
+  assertEquals(book.work.first_published_year, 1965);
+  assertEquals(book.raw.search, doc);
+
+  assertEquals(searchDocFor(response, "OL1W"), null, "a document for another work is not this one's");
+  const other: OLSearchDoc = { key: "/works/OL1W", first_publish_year: 1900 };
+  assertEquals(mapBook("9780441172719", edition, work, [author], other).work.first_published_year, null);
+  assertEquals(
+    mapBook("9780441172719", edition, { ...work, first_publish_date: "1965" }, [author], { ...doc!, first_publish_year: 1970 })
+      .work.first_published_year,
+    1965,
+    "the work record's own year wins",
+  );
+  assertEquals(searchPath("OL893414W"), "/search.json?q=key%3A%2Fworks%2FOL893414W&fields=key,first_publish_year&limit=1");
 });

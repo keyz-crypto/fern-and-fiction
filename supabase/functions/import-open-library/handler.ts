@@ -4,13 +4,24 @@
 // Only the service role may call it. One import run per call; each book is its own transaction, so one bad record
 // fails that book alone. The response lists what happened to every book.
 
-import { authorKeysOf, cleanIsbn13, GENRES, type Genre, mapBook, MappingError, workKeyOf } from "./map.ts";
-import type { MappedBook, OLAuthor, OLEdition, OLWork } from "./map.ts";
+import {
+  authorKeysOf,
+  cleanIsbn13,
+  GENRES,
+  type Genre,
+  mapBook,
+  MappingError,
+  searchDocFor,
+  searchPath,
+  workKeyOf,
+  year,
+} from "./map.ts";
+import type { MappedBook, OLAuthor, OLEdition, OLSearchDoc, OLWork } from "./map.ts";
 
 export const MAX_BOOKS = 25;
 
 export interface Deps {
-  /** GET an Open Library path ("/isbn/9780441172719") as JSON; null when Open Library has no such record. */
+  /** GET an Open Library path ("/isbn/9780441172719.json") as JSON; null when Open Library has no such record. */
   openLibrary(path: string): Promise<unknown | null>;
   startRun(): Promise<number>;
   importBook(runId: number, genre: Genre, book: MappedBook): Promise<{ slug: string }>;
@@ -53,18 +64,27 @@ function json(status: number, body: unknown): Response {
 
 /** Fetches and maps one book; null when Open Library has no edition for the ISBN. */
 export async function fetchBook(deps: Deps, isbn13: string): Promise<MappedBook | null> {
-  const edition = await deps.openLibrary(`/isbn/${isbn13}`) as OLEdition | null;
+  const edition = await deps.openLibrary(`/isbn/${isbn13}.json`) as OLEdition | null;
   if (edition === null) return null;
   const workKey = workKeyOf(edition);
-  const work = await deps.openLibrary(`/works/${workKey}`) as OLWork | null;
+  const work = await deps.openLibrary(`/works/${workKey}.json`) as OLWork | null;
   if (work === null) throw new MappingError(`work ${workKey} of edition ${edition.key} is missing`);
   const authors: OLAuthor[] = [];
   for (const key of authorKeysOf(work, edition)) {
-    const author = await deps.openLibrary(`/authors/${key}`) as OLAuthor | null;
+    const author = await deps.openLibrary(`/authors/${key}.json`) as OLAuthor | null;
     if (author === null) throw new MappingError(`author ${key} of work ${workKey} is missing`);
     authors.push(author);
   }
-  return mapBook(isbn13, edition, work, authors);
+  // Only when the work record has no year. A failed search leaves the year missing; it is not worth the book.
+  let search: OLSearchDoc | null = null;
+  if (year(work.first_publish_date) === null) {
+    try {
+      search = searchDocFor(await deps.openLibrary(searchPath(workKey)), workKey);
+    } catch {
+      search = null;
+    }
+  }
+  return mapBook(isbn13, edition, work, authors, search);
 }
 
 export function makeHandler(deps: Deps): (req: Request) => Promise<Response> {
