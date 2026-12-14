@@ -24,6 +24,30 @@ final class CabinSceneTests: XCTestCase {
         }
     }
 
+    /// The village finds the cabin, its sign and its door by name: taps open the cottage, the door swings on entry.
+    func testVillageCanFindWhatItTapsAndOpens() {
+        for genre in Genre.allCases {
+            let root = CabinScene.make(theme: CabinTheme.of(genre), dusk: false).rootNode
+            for name in ["cabin", "signpost", CabinScene.doorName, CabinScene.doorwayName] {
+                XCTAssertNotNil(root.childNode(withName: name, recursively: true), "\(genre) has no \(name)")
+            }
+        }
+    }
+
+    /// Coming back from a cottage puts the camera back on the trail and the door as the cabin keeps it.
+    func testResetReturnsToTheTrail() {
+        let theme = CabinTheme.of(.romance)
+        let scene = CabinScene.make(theme: theme, dusk: false)
+        let camera = VillageSceneView.camera(scene)!
+        let door = scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true)!
+        camera.position = SCNVector3(0, 9, 0)
+        door.eulerAngles = SCNVector3(0, -1.35, 0)
+        VillageSceneView.reset(scene, theme: theme)
+        XCTAssertEqual(camera.position.x, CabinScene.cameraAt.x, accuracy: 0.001)
+        XCTAssertEqual(camera.position.z, CabinScene.cameraAt.z, accuracy: 0.001)
+        XCTAssertEqual(door.eulerAngles.y, 0, accuracy: 0.001)
+    }
+
     /// Each genre gets its own cabin, named after it.
     func testEachGenreHasItsOwnCabin() {
         for genre in Genre.allCases {

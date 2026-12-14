@@ -238,8 +238,13 @@ enum CabinScene {
 
     static var ridgeY: Float { wallTop + (depth / 2) * tan(pitch) + 0.08 }
 
+    /// Node names the village looks up: taps on these open the cottage; the door swings on entry.
+    static let tappable: Set<String> = ["cabin", "signpost", "landmark"]
+    static let doorName = "door", doorwayName = "doorway"
+
     static func cabin(theme: CabinTheme, dusk: Bool, _ rng: inout Lcg) -> SCNNode {
         let cabin = SCNNode()
+        cabin.name = "cabin"
         let w = width, d = depth
         let stone = textured("stone", repeats: (4, 0.6))
         let trim = textured("logs", repeats: (1, 3), tint: theme.walls == .logs ? theme.wallTint
@@ -315,9 +320,12 @@ enum CabinScene {
 
         // Door: dark planks; ajar onto blackness when abandoned.
         let doorFace = front + 0.02
-        cabin.addChildNode(node(box(1.1, 2.05, 0.04, chamfer: 0), plain(Scene3DPalette.darkInterior),
-                                at: SCNVector3(doorX, footing + 1.03, doorFace)))
+        let doorway = node(box(1.1, 2.05, 0.04, chamfer: 0), plain(Scene3DPalette.darkInterior),
+                           at: SCNVector3(doorX, footing + 1.03, doorFace))
+        doorway.name = doorwayName
+        cabin.addChildNode(doorway)
         let hinge = SCNNode()
+        hinge.name = doorName
         hinge.position = SCNVector3(doorX - 0.52, footing + 1.03, doorFace + 0.05)
         let swing: Float = theme.doorAjar ? -0.55 : 0
         hinge.eulerAngles = SCNVector3(0, swing, 0)
@@ -621,17 +629,19 @@ enum CabinScene {
             fork.addChildNode(node(SCNCylinder(radius: 0.045, height: 1.6), bark, at: SCNVector3(0, 0.8, 0)))
             tree.addChildNode(fork)
         }
-        // Leaves: many small faceted clusters in a loose, open crown, each a slightly different green-gold.
-        for _ in 0..<26 {
-            let shade = 0.6 + 0.35 * CGFloat(rng.unit())
-            let leaves = plain(Scene3DPalette.birchLeaves.withBrightness(shade), roughness: 0.9)
-            let ball = SCNSphere(radius: CGFloat(0.22 + 0.22 * rng.unit()))
-            ball.segmentCount = 6
-            let a = rng.unit() * 6.28, r = 0.3 + rng.unit() * 1.1
-            let n = node(ball, leaves, at: SCNVector3(cos(a) * r - lean * 4, 3.3 + rng.unit() * 2.6, sin(a) * r))
-            n.scale = SCNVector3(1, 0.7, 1)
-            n.eulerAngles = SCNVector3(rng.unit(), rng.unit(), 0)
-            tree.addChildNode(n)
+        // Leaves: seven loose clumps of small round tufts, each tuft a slightly different green-gold.
+        for _ in 0..<7 {
+            let a = rng.unit() * 6.28, r = 0.4 + rng.unit() * 0.9
+            let centre = SCNVector3(cos(a) * r - lean * 4, 3.5 + rng.unit() * 2.2, sin(a) * r)
+            for _ in 0..<6 {
+                let shade = 0.6 + 0.35 * CGFloat(rng.unit())
+                let ball = SCNSphere(radius: CGFloat(0.16 + 0.14 * rng.unit()))
+                ball.segmentCount = 8
+                tree.addChildNode(node(ball, plain(Scene3DPalette.birchLeaves.withBrightness(shade), roughness: 0.9),
+                                       at: SCNVector3(centre.x + (rng.unit() - 0.5) * 0.7,
+                                                      centre.y + (rng.unit() - 0.5) * 0.5,
+                                                      centre.z + (rng.unit() - 0.5) * 0.7)))
+            }
         }
         return tree.flattenedClone()
     }
@@ -761,8 +771,13 @@ enum CabinScene {
                 root.addChildNode(top)
             }
         }
-        if e.contains(.tower) { tower(root, theme: theme, dusk: dusk) }
-        if e.contains(.observatory) { observatory(root, theme: theme, dusk: dusk) }
+        if e.contains(.tower) || e.contains(.observatory) {
+            let landmark = SCNNode()
+            landmark.name = "landmark"
+            root.addChildNode(landmark)
+            if e.contains(.tower) { tower(landmark, theme: theme, dusk: dusk) }
+            if e.contains(.observatory) { observatory(landmark, theme: theme, dusk: dusk) }
+        }
         if e.contains(.dish) {
             let metal = plain(Scene3DPalette.metal, roughness: 0.35, metalness: 0.8)
             root.addChildNode(node(SCNCylinder(radius: 0.07, height: 1.5), metal,
@@ -814,6 +829,7 @@ enum CabinScene {
         let wood = textured("logs", repeats: (1, 1.5), tint: Scene3DPalette.naturalWood.withBrightness(0.65), rotate: true)
         let neglected = theme.wear > 0
         let post = SCNNode()
+        post.name = "signpost"
         post.position = SCNVector3(3.05, 0, 7.5)
         post.eulerAngles = SCNVector3(neglected ? 0.1 : 0, 0.42, neglected ? -0.22 : 0)
         post.addChildNode(node(box(0.14, 1.7, 0.14), wood, at: SCNVector3(0, 0.85, 0)))
@@ -1105,105 +1121,5 @@ extension UIColor {
         var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return self }
         return UIColor(hue: h, saturation: s, brightness: min(1, b * factor), alpha: a)
-    }
-}
-
-// MARK: - View
-
-/// The 3D prototype screen: one genre's cabin, orbitable with a finger; arrows step through all eight with a
-/// cross-fade. Launch with `-screen cabin3d -cabin mystery` (any genre's raw value).
-struct CabinPrototypeView: View {
-    @State private var genre: Genre
-    @Environment(\.colorScheme) private var scheme
-
-    init(genre: Genre) { _genre = State(initialValue: genre) }
-
-    var body: some View {
-        ZStack {
-            CabinSceneView(theme: CabinTheme.of(genre), dusk: scheme == .dark)
-                .ignoresSafeArea()
-                .accessibilityLabel("\(genre.name) cabin, 3D")
-            VStack {
-                HStack(spacing: 10) {
-                    BlazeView(blaze: genre.blaze, size: 24, plated: false)
-                    Text(genre.trailName)
-                        .font(.poster(22, relativeTo: .headline))
-                        .foregroundStyle(Theme.charcoal)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .modifier(SignPlate())
-                .padding(.top, 12)
-                Spacer()
-                HStack {
-                    step(-1, symbol: "chevron.left")
-                    Spacer()
-                    Text("\(index + 1) of \(Genre.allCases.count)")
-                        .font(.reading(.subheadline, weight: 600))
-                        .foregroundStyle(Theme.charcoal)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 36)
-                        .modifier(SignPlate())
-                    Spacer()
-                    step(1, symbol: "chevron.right")
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 16)
-            }
-        }
-    }
-
-    private var index: Int { Genre.allCases.firstIndex(of: genre) ?? 0 }
-
-    private func step(_ by: Int, symbol: String) -> some View {
-        let all = Genre.allCases
-        let next = all[(index + by + all.count) % all.count]
-        return Button { genre = next } label: {
-            Image(systemName: symbol)
-                .font(.poster(20, relativeTo: .headline))
-                .foregroundStyle(Theme.charcoal)
-                .frame(width: 48, height: 48)
-                .modifier(SignPlate())
-        }
-        .accessibilityLabel(by < 0 ? "Previous cabin: \(next.name)" : "Next cabin: \(next.name)")
-    }
-}
-
-struct CabinSceneView: UIViewRepresentable {
-    let theme: CabinTheme
-    let dusk: Bool
-
-    final class Coordinator { var built = "" }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIView(context: Context) -> SCNView {
-        let view = SCNView()
-        view.antialiasingMode = .multisampling4X
-        view.backgroundColor = .black
-        view.allowsCameraControl = true
-        view.rendersContinuously = true
-        updateUIView(view, context: context)
-        return view
-    }
-
-    /// Rebuilds the scene only when the theme or the time of day changes, cross-fading from the last one.
-    func updateUIView(_ view: SCNView, context: Context) {
-        let key = "\(theme.name)-\(dusk)"
-        guard context.coordinator.built != key else { return }
-        let first = context.coordinator.built.isEmpty
-        context.coordinator.built = key
-        let scene = CabinScene.make(theme: theme, dusk: dusk)
-        let camera = scene.rootNode.childNode(withName: CabinScene.cameraName, recursively: false)
-        if first {
-            view.scene = scene
-            view.pointOfView = camera
-        } else {
-            view.present(scene, with: .fade(withDuration: 0.45), incomingPointOfView: camera, completionHandler: nil)
-        }
-        view.defaultCameraController.target = CabinScene.lookAt
-        view.isPlaying = true
     }
 }

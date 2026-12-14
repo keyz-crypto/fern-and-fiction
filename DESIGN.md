@@ -311,7 +311,7 @@ A searchable list of plate rows ("Title, author, mood or trope"), pull to refres
 An oat row with a leaf symbol and footnote charcoal text, shown at the top of the List view and Browse (when not searching) while the catalog is a sample. On Wander the trail-end sign carries the same fact ("These are sample books while the catalog is built."); the sky stays clear of body text.
 
 ### Navigation
-A four-tab `TabView` (Village, Browse, Library, Profile) with SF Symbols, tinted with `Theme.accent`: pine by day, marigold at dusk. The Village tab's navigation bar holds the Wander / List segmented picker; the choice persists. List is the plain trail index and the VoiceOver-friendly way through the village.
+A four-tab `TabView` (Village, Browse, Library, Profile) with SF Symbols, tinted with `Theme.accent`: pine by day, marigold at dusk. The Village tab's navigation bar holds the Wander / Map / List segmented picker; the choice persists. Wander is the 3D village: one genre's cabin at a time, dressed for its genre, with a carved trail sign by the path. Swipe, the arrow plates or the blaze strip walk the trail to another cabin (the scene slides the way you walked, and the camera settles in over 1.1s); tapping the cabin, its sign or "Go in" walks the camera up to the door (1.0s), the door swings open onto a lit room, and the cottage screen opens. Under Reduce Motion cabins cross-fade and "Go in" opens at once. Map is the flat silkscreen trail map with its seasons. List is the plain trail index and the VoiceOver-friendly way through the village.
 
 ## Do's and Don'ts
 

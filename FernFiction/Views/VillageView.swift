@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Home tab: the village as a trail map you wander, or as a plain trail index (the VoiceOver-friendly view).
+/// Home tab: the village in 3D (Wander), as the flat trail map (Map), or as a plain trail index (List).
 struct VillageView: View {
     let catalog: Catalog
     @Binding var path: [Route]
@@ -9,12 +9,14 @@ struct VillageView: View {
     /// Screenshot hook: an anchor to scroll the map to at launch ("trail-end" or "cottage-3").
     var scrollTarget: String? = nil
 
-    enum Mode: String, CaseIterable { case wander = "Wander", list = "List" }
+    enum Mode: String, CaseIterable { case wander = "Wander", map = "Map", list = "List" }
 
     var body: some View {
         Group {
             switch mode {
             case .wander:
+                Village3DView(catalog: catalog, here: Genre(rawValue: lastCottage)) { path.append(.cottage($0)) }
+            case .map:
                 TrailMapView(catalog: catalog, here: Genre(rawValue: lastCottage), scrollTarget: scrollTarget) { path.append(.cottage($0)) }
             case .list:
                 TrailIndexView(catalog: catalog, here: Genre(rawValue: lastCottage))
@@ -28,7 +30,7 @@ struct VillageView: View {
                     ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 200)
+                .frame(width: 260)
             }
         }
     }

@@ -1,0 +1,330 @@
+import SceneKit
+import SpriteKit
+import SwiftUI
+
+/// Wander: the village in 3D, one genre's cabin at a time. Swipe (or the arrows, or the trail strip) to walk the
+/// trail to the next cabin; tap the cabin, its sign or "Go in" and the camera walks up to the door, the door
+/// swings open onto a lit room, and the cottage screen opens.
+///
+/// Reduce Motion: cabins cross-fade instead of sliding, and "Go in" opens the cottage at once.
+/// VoiceOver: the scene is one element, "Romance cottage, 2 books", which opens on double-tap and walks to the
+/// next or previous cottage on swipe up or down.
+struct Village3DView: View {
+    let catalog: Catalog
+    let open: (Genre) -> Void
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var index: Int
+    /// +1 when walking on to the next cabin, −1 when walking back: which way the scene slides.
+    @State private var direction = 1
+    @State private var entering = false
+    /// Bumped each time the village reappears, so the camera is back on the trail and the door is shut.
+    @State private var homeToken = 0
+
+    /// Screenshot hook: `-screen village-door` walks up to the door at launch without opening the cottage.
+    private let doorShot = UserDefaults.standard.string(forKey: "screen") == "village-door"
+
+    init(catalog: Catalog, here: Genre?, open: @escaping (Genre) -> Void) {
+        self.catalog = catalog
+        self.open = open
+        _index = State(initialValue: here.flatMap { Genre.allCases.firstIndex(of: $0) } ?? 0)
+    }
+
+    private var genre: Genre { Genre.allCases[index] }
+    private var count: Int { catalog.books(in: genre).count }
+    private var countText: String { count == 1 ? "1 book" : "\(count) books" }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            VillageSceneView(genre: genre, dusk: scheme == .dark, direction: direction, reduceMotion: reduceMotion,
+                             entering: entering, homeToken: homeToken, onTapCabin: enter, onSwipe: walk)
+                .ignoresSafeArea(edges: .top)
+                .accessibilityElement()
+                .accessibilityLabel("\(genre.name) cottage, \(countText)")
+                .accessibilityHint("Double-tap to go in. Swipe up or down to walk to another cottage.")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { enter() }
+                .accessibilityAdjustableAction { change in
+                    switch change {
+                    case .increment: walk(1)
+                    case .decrement: walk(-1)
+                    @unknown default: break
+                    }
+                }
+            controls
+        }
+        .sensoryFeedback(.selection, trigger: index)
+        .onAppear {
+            entering = false
+            homeToken += 1
+            if doorShot { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { entering = true } }
+        }
+    }
+
+    private var controls: some View {
+        VStack(spacing: 10) {
+            if catalog.isSample {
+                Text("Sample shelf while the catalog is built")
+                    .font(.reading(.caption1, weight: 500))
+                    .foregroundStyle(Theme.charcoal)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .modifier(SignPlate())
+            }
+            HStack {
+                arrow(-1, symbol: "chevron.left")
+                Spacer()
+                Button(action: enter) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text("Go in").font(.poster(24, relativeTo: .headline))
+                        Text(countText).font(.reading(.subheadline))
+                    }
+                    .foregroundStyle(Theme.charcoal)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 48)
+                    .modifier(SignPlate())
+                }
+                .buttonStyle(MarkerPress())
+                .accessibilityLabel("Go in to the \(genre.name) cottage, \(countText)")
+                Spacer()
+                arrow(1, symbol: "chevron.right")
+            }
+            trailStrip
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .disabled(entering)
+    }
+
+    /// The eight trail blazes in walking order; the one you're at is underlined in marigold.
+    private var trailStrip: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(Genre.allCases.enumerated()), id: \.element) { i, g in
+                Button { walk(to: i) } label: {
+                    BlazeView(blaze: g.blaze, size: 22, plated: false)
+                        .frame(width: 36, height: 40)
+                        .overlay(alignment: .bottom) {
+                            if i == index {
+                                Capsule().fill(Theme.marigold).frame(width: 22, height: 4).padding(.bottom, 2)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("\(g.name) cottage")
+                .accessibilityAddTraits(i == index ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 6)
+        .modifier(SignPlate())
+    }
+
+    private func arrow(_ by: Int, symbol: String) -> some View {
+        let next = Genre.allCases[(index + by + Genre.allCases.count) % Genre.allCases.count]
+        return Button { walk(by) } label: {
+            Image(systemName: symbol)
+                .font(.poster(20, relativeTo: .headline))
+                .foregroundStyle(Theme.charcoal)
+                .frame(width: 48, height: 48)
+                .modifier(SignPlate())
+        }
+        .buttonStyle(MarkerPress())
+        .accessibilityLabel(by < 0 ? "Previous cottage: \(next.name)" : "Next cottage: \(next.name)")
+    }
+
+    private func walk(_ by: Int) {
+        walk(to: (index + by + Genre.allCases.count) % Genre.allCases.count, direction: by)
+    }
+
+    private func walk(to i: Int, direction: Int? = nil) {
+        guard !entering, i != index else { return }
+        self.direction = direction ?? (i > index ? 1 : -1)
+        index = i
+    }
+
+    /// Walk up to the door, let it swing open, then open the cottage. Under Reduce Motion, open it at once.
+    private func enter() {
+        guard !entering else { return }
+        guard !reduceMotion else { open(genre); return }
+        entering = true
+        let target = genre
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) { open(target) }
+    }
+}
+
+/// The SceneKit view behind Wander. Keeps one scene per cabin and time of day, so walking back is instant.
+struct VillageSceneView: UIViewRepresentable {
+    let genre: Genre
+    let dusk: Bool
+    let direction: Int
+    let reduceMotion: Bool
+    let entering: Bool
+    let homeToken: Int
+    let onTapCabin: () -> Void
+    let onSwipe: (Int) -> Void
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var shown = ""
+        var home = -1
+        var wasEntering = false
+        var scenes: [String: SCNScene] = [:]
+        var onTapCabin: () -> Void = {}
+        var onSwipe: (Int) -> Void = { _ in }
+        weak var view: SCNView?
+
+        func scene(_ genre: Genre, dusk: Bool) -> SCNScene {
+            let key = "\(genre.rawValue)-\(dusk)"
+            if let hit = scenes[key] { return hit }
+            let made = CabinScene.make(theme: CabinTheme.of(genre), dusk: dusk)
+            scenes[key] = made
+            return made
+        }
+
+        @objc func tapped(_ gesture: UITapGestureRecognizer) {
+            guard let view else { return }
+            let hits = view.hitTest(gesture.location(in: view), options: nil)
+            for hit in hits.prefix(3) {
+                var node: SCNNode? = hit.node
+                while let n = node {
+                    if let name = n.name, CabinScene.tappable.contains(name) { onTapCabin(); return }
+                    node = n.parent
+                }
+            }
+        }
+
+        @objc func swiped(_ gesture: UISwipeGestureRecognizer) {
+            onSwipe(gesture.direction == .left ? 1 : -1)
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView()
+        view.antialiasingMode = .multisampling4X
+        view.backgroundColor = .black
+        view.allowsCameraControl = false
+        view.rendersContinuously = true
+        view.preferredFramesPerSecond = 60
+        context.coordinator.view = view
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator,
+                                                         action: #selector(Coordinator.tapped(_:))))
+        for direction: UISwipeGestureRecognizer.Direction in [.left, .right] {
+            let swipe = UISwipeGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.swiped(_:)))
+            swipe.direction = direction
+            view.addGestureRecognizer(swipe)
+        }
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: SCNView, context: Context) {
+        let c = context.coordinator
+        c.onTapCabin = onTapCabin
+        c.onSwipe = onSwipe
+        let theme = CabinTheme.of(genre)
+        let key = "\(genre.rawValue)-\(dusk)"
+
+        if key != c.shown {
+            let scene = c.scene(genre, dusk: dusk)
+            Self.reset(scene, theme: theme)
+            let sameCabin = c.shown.hasPrefix("\(genre.rawValue)-")
+            if c.shown.isEmpty {
+                view.scene = scene
+                view.pointOfView = Self.camera(scene)
+            } else {
+                let transition: SKTransition = reduceMotion || sameCabin
+                    ? .fade(withDuration: 0.35)
+                    : .push(with: direction > 0 ? .left : .right, duration: 0.6)
+                if !reduceMotion && !sameCabin { Self.arrive(scene, from: direction) }
+                view.present(scene, with: transition, incomingPointOfView: Self.camera(scene), completionHandler: nil)
+            }
+            view.isPlaying = true
+            c.shown = key
+            // Build the neighbours while the reader looks, so the next walk doesn't stall.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(800))
+                let all = Genre.allCases
+                guard let i = all.firstIndex(of: genre) else { return }
+                for step in [1, -1] { _ = c.scene(all[(i + step + all.count) % all.count], dusk: dusk) }
+            }
+        }
+        if homeToken != c.home {
+            if c.home >= 0, let scene = view.scene { Self.reset(scene, theme: theme) }
+            c.home = homeToken
+        }
+        if entering && !c.wasEntering, let scene = view.scene { Self.walkToDoor(scene, theme: theme, dusk: dusk) }
+        c.wasEntering = entering
+    }
+
+    static func camera(_ scene: SCNScene) -> SCNNode? {
+        scene.rootNode.childNode(withName: CabinScene.cameraName, recursively: false)
+    }
+
+    /// Camera back on the trail, door as the cabin keeps it, the doorway dark.
+    static func reset(_ scene: SCNScene, theme: CabinTheme) {
+        if let cam = camera(scene) {
+            cam.removeAllActions()
+            cam.position = CabinScene.cameraAt
+            cam.look(at: CabinScene.lookAt)
+        }
+        if let door = scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true) {
+            door.removeAllActions()
+            door.eulerAngles = SCNVector3(0, theme.doorAjar ? -0.55 : 0, 0)
+        }
+        if let doorway = scene.rootNode.childNode(withName: CabinScene.doorwayName, recursively: true) {
+            doorway.geometry?.firstMaterial?.emission.intensity = 0
+        }
+    }
+
+    /// The camera comes in from the side it walked from and settles on the cabin, as if arriving along the trail.
+    static func arrive(_ scene: SCNScene, from direction: Int) {
+        guard let cam = camera(scene) else { return }
+        let home = CabinScene.cameraAt
+        cam.position = SCNVector3(home.x + Float(direction) * 4.5, home.y + 0.6, home.z + 2.5)
+        cam.look(at: CabinScene.lookAt)
+        let settle = SCNNode()
+        settle.position = home
+        settle.look(at: CabinScene.lookAt)
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 1.1
+        SCNTransaction.animationTimingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+        cam.position = home
+        cam.orientation = settle.orientation
+        SCNTransaction.commit()
+    }
+
+    /// Up the path to stand before the door; the door swings in and the room behind it lights up.
+    static func walkToDoor(_ scene: SCNScene, theme: CabinTheme, dusk: Bool) {
+        guard let cam = camera(scene) else { return }
+        let front = CabinScene.faces(theme).front
+        let doorCentre = SCNVector3(CabinScene.doorX, CabinScene.footing + 1.15, front)
+        let stand = SCNNode()
+        stand.position = SCNVector3(CabinScene.doorX + 0.8, CabinScene.footing + 1.75, front + (theme.porch ? 3.2 : 2.6))
+        stand.look(at: doorCentre)
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 1.0
+        SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        cam.position = stand.position
+        cam.orientation = stand.orientation
+        SCNTransaction.commit()
+
+        scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true)?.runAction(.sequence([
+            .wait(duration: 0.45),
+            .rotateTo(x: 0, y: -1.35, z: 0, duration: 0.5, usesShortestUnitArc: true),
+        ]))
+        // Kept cabins are lit inside; abandoned ones stay dark (or glow red, for Horror).
+        if theme.windows != .boarded,
+           let room = scene.rootNode.childNode(withName: CabinScene.doorwayName, recursively: true)?.geometry?.firstMaterial {
+            room.emission.contents = theme.windowGlow
+            room.emission.intensity = 0
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                SCNTransaction.begin()
+                SCNTransaction.animationDuration = 0.5
+                room.emission.intensity = dusk ? 1.3 : 0.9
+                SCNTransaction.commit()
+            }
+        }
+    }
+}

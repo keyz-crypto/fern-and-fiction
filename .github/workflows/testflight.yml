@@ -85,21 +85,23 @@ jobs:
           }
           for mode in light dark; do
             xcrun simctl ui "$SIM_UDID" appearance "$mode"
-            shoot "village-$mode" -screen village
-            shoot "village-end-$mode" -screen village-end
-            shoot "village-mid-$mode" -screen village-mid -lastCottage mystery
+            shoot "map-$mode" -screen map
+            shoot "map-end-$mode" -screen map-end
+            shoot "map-mid-$mode" -screen map-mid -lastCottage mystery
             shoot "list-$mode" -screen list
             shoot "cottage-$mode" -screen cottage
             shoot "book-$mode" -screen book
             shoot "browse-$mode" -screen browse
             for season in spring summer autumn winter; do
-              shoot "season-$season-$mode" -screen village -season "$season"
+              shoot "season-$season-$mode" -screen map -season "$season"
             done
             shoot "cottage-winter-$mode" -screen cottage -season winter
-            # 3D cabin prototype: shaders compile on first launch, so give it longer.
+            # The 3D village at each cabin; shaders compile on first launch, so give it longer.
             for cabin in romance romantasy fantasy mystery sciFi literary horror historical; do
-              WAIT=10 shoot "cabin3d-$cabin-$mode" -screen cabin3d -cabin "$cabin"
+              WAIT=10 shoot "village-$cabin-$mode" -screen village -lastCottage "$cabin"
             done
+            # Walking up to the door (the hook stops before the cottage opens).
+            WAIT=12 shoot "village-door-$mode" -screen village-door -lastCottage romance
           done
           ls -la screenshots
 

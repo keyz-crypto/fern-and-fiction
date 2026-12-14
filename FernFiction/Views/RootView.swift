@@ -22,7 +22,7 @@ struct RootView: View {
         TabView(selection: $tab) {
             NavigationStack(path: $villagePath) {
                 VillageView(catalog: catalog, path: $villagePath,
-                            scrollTarget: ["village-end": "trail-end", "village-mid": "cottage-2"][screen])
+                            scrollTarget: ["map-end": "trail-end", "map-mid": "cottage-2"][screen])
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .cottage(let genre): CottageView(genre: genre, books: catalog.books(in: genre))
@@ -49,7 +49,8 @@ struct RootView: View {
         .onAppear(perform: openLaunchScreen)
     }
 
-    /// Screenshot hook: `-screen list|cottage|book|village-end|browse` opens that screen at launch.
+    /// Screenshot hook: `-screen village|village-door|map|map-end|map-mid|list|cottage|book|browse` opens that
+    /// screen at launch.
     private func openLaunchScreen() {
         switch screen {
         case "list": UserDefaults.standard.set("List", forKey: "villageMode")
@@ -57,7 +58,8 @@ struct RootView: View {
         case "book":
             if let book = catalog.books(in: .fantasy).first { villagePath = [.cottage(.fantasy), .book(book)] }
         case "browse": tab = "browse"
-        case "village-end", "village-mid", "village": UserDefaults.standard.set("Wander", forKey: "villageMode")
+        case "village", "village-door": UserDefaults.standard.set("Wander", forKey: "villageMode")
+        case "map", "map-end", "map-mid": UserDefaults.standard.set("Map", forKey: "villageMode")
         default: break
         }
     }

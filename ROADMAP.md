@@ -34,6 +34,8 @@ Clickable cottages, door animation, interiors, seasons, audio off by default.
 - [x] Door animation: the door folds open onto a lit room before the cottage screen slides in; skipped under Reduce Motion
 - [x] Interiors: each cottage screen opens inside the house, with the trail's sign, a window onto the valley and one book spine per book
 - [x] Seasons: the valley follows the calendar (flipped south of the equator): spring flowers, autumn trees, winter snow and a snowy meadow
+- [x] 3D village (Wander): a SceneKit cabin per genre dressed for it (cosy Romance, abandoned Mystery, Sci-Fi observatory…), real CC0 textures, swipe between cabins, walk to the door to go in. The scene is one VoiceOver element; controls stay SwiftUI. The flat map stays as Map
+- [ ] 3D village: seasons (snow, autumn leaves) and a check on a real phone for frame rate and battery
 - [ ] Audio, off by default: **deferred until after the reader test.** Waits for recorded sounds we have the rights to; no placeholder sounds
 - [ ] Gate check on a device: VoiceOver, hardware keyboard (iPad) and Reduce Motion
 - **(iOS)** The whiteboard's "mobile list view" becomes the accessible list alternative to the village (VoiceOver, Reduce Motion, Dynamic Type)

@@ -34,7 +34,9 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `FernFiction/Model/CatalogStore.swift` | Which catalog the app shows: Supabase `catalog_books` (REST, guest key, paged), the copy saved on the device, or the bundled sample. Config from Info.plist `SupabaseURL`/`SupabaseKey` (build settings; blank = sample) |
 | `FernFiction/Model/Catalog.swift` | Catalog with indexes built once at load; `search` folds case/accents (ß→ss); `ReaderSortKey` (strict total order) |
 | `FernFiction/Views/RootView.swift` | Tab shell (Village, Browse, Library, Profile), cottage screen, Browse, Book page, `FactRow`, `Unmapped` dashed outline |
-| `FernFiction/Views/VillageView.swift` | Wander/List switch, `Season`, `Valley` palettes, `TrailLayout` geometry, map drawing, `CottageMarker` (door animation), `Signboard`, `SignPlate`, trail index |
+| `FernFiction/Views/Village3D.swift` | Wander: the 3D village (swipe between cabins, tap to walk to the door), its SceneKit view and camera moves |
+| `FernFiction/Views/Cabin3D.swift` | `CabinTheme` per genre and `CabinScene`, which builds each cabin scene in code from the CC0 textures in `Resources/Textures` |
+| `FernFiction/Views/VillageView.swift` | Wander/Map/List switch, `Season`, `Valley` palettes, `TrailLayout` geometry, map drawing, `CottageMarker` (door animation), `Signboard`, `SignPlate`, trail index |
 | `FernFiction/Views/CottageInterior.swift` | Inside-the-cottage header: sign, window onto the valley, one spine per book |
 | `FernFiction/Views/Theme.swift` | Colour tokens, `Font.poster` (Big Shoulders) and `Font.reading` (Libre Franklin), blazes |
 | `FernFiction/Resources/` | `sample-catalog.json` (16 real books, labelled as a sample) and the two OFL fonts |
@@ -62,8 +64,9 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 
 - A newer push cancels the older run.
 - A property test failure prints `Replay with PROPERTY_SEED=<n>`; the seed reproduces it exactly.
-- Screenshot launch arguments: `-screen village|village-mid|village-end|list|cottage|book|browse`, `-season spring|summer|autumn|winter`,
-  `-lastCottage <genre>`. The workflow shoots every screen in light and dark, plus each season.
+- Screenshot launch arguments: `-screen village|village-door|map|map-mid|map-end|list|cottage|book|browse`,
+  `-season spring|summer|autumn|winter` (Map), `-lastCottage <genre>` (which cabin Wander opens at). The workflow shoots
+  every screen in light and dark, each season on the Map, and the 3D village at all eight cabins.
 - Database: change the schema only with a new migration (`npx -y supabase@3.6.0 migration new <name>`), never by editing
   an applied one. No Docker here, so `database.yml` runs it; watch it the same way. The hosted project isn't linked yet.
 - Python with Pillow (for contact sheets): `C:/Users/swagg/AppData/Local/Programs/Python/Python313/python.exe`.
@@ -121,4 +124,5 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - Challenge the owner's ideas: name the weak assumptions and risks with a recommendation, then build what they decide.
 - Keep replies short: result first, a few bullets at most.
 - Pushing to `main` to get CI results is the normal workflow here. Ask before anything else outward-facing.
-- Never commit secrets. Do not bring back SpriteKit for the village (VoiceOver and Dynamic Type can't reach it).
+- Never commit secrets. The 3D village (SceneKit) is the picture only: every control stays SwiftUI, and the scene is one VoiceOver element
+  (double-tap goes in, swipe up or down walks to the next cottage). Keep it that way; List stays the plain route.
