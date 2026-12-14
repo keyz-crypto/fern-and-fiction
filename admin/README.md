@@ -14,8 +14,8 @@ How to score spice and which warnings to tick: [REVIEWING.md](../REVIEWING.md). 
    ```sql
    insert into public.reviewers (user_id) select id from auth.users where email = 'name@example.com';
    ```
-3. **Warning terms.** Add the content-warning vocabulary in Table editor › `content_warnings` (an id such as
-   `sexual-assault` and the name readers see). The page offers only these terms.
+3. **Warning terms** are already in the database: the 28 from REVIEWING.md, seeded by a migration. Change them only
+   with a new migration, so the app's list stays the same.
 
 ## Reviewing
 
