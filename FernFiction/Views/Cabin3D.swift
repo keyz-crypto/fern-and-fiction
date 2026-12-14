@@ -391,7 +391,7 @@ enum CabinScene {
             room.addChildNode(node(SCNCylinder(radius: 0.008, height: 0.7), plain(Scene3DPalette.darkInterior),
                                    at: SCNVector3(lampX, wallTop - 0.35, -0.3)))
             room.addChildNode(node(SCNSphere(radius: 0.09),
-                                   plain(theme.windowGlow, roughness: 0.3, emission: theme.windowGlow, emissionIntensity: 1.6),
+                                   plain(theme.windowGlow, roughness: 0.3, emission: theme.windowGlow, emissionIntensity: 0.8),
                                    at: SCNVector3(lampX, wallTop - 0.74, -0.3)))
         }
         room.enumerateHierarchy { n, _ in n.categoryBitMask = roomCategory }
@@ -413,14 +413,14 @@ enum CabinScene {
 
     /// The room light before anyone walks in: on at dusk in kept cabins, otherwise off.
     static func roomBaseline(_ theme: CabinTheme, dusk: Bool) -> CGFloat {
-        theme.windows == .lit && dusk ? 220 : 0
+        theme.windows == .lit && dusk ? 60 : 0
     }
 
     /// The room light once the door is open: warm in kept cabins, red at Horror, nothing at Mystery.
     static func roomEntered(_ theme: CabinTheme, dusk: Bool) -> CGFloat {
         switch theme.windows {
-        case .lit: dusk ? 320 : 520
-        case .boardedGlowing: dusk ? 220 : 300
+        case .lit: dusk ? 85 : 120
+        case .boardedGlowing: dusk ? 70 : 90
         case .boarded: 0
         }
     }
