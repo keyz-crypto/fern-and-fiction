@@ -114,8 +114,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 1. Apple keys as GitHub secrets (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`) and the `BUNDLE_ID` variable,
    so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
 2. Supabase: project created, linked and migrated; `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` repo variables set
-   (14 Dec). Left: deploying the two import functions (`functions deploy <name> --remote=<ref>`, the owner approves),
-   then the first import. The secret/service-role key never goes in GitHub, chat or the repo.
+   (14 Dec); both import functions deployed (redeploy with `functions deploy <name> --remote=<ref>`, owner approves).
+   Left: the first import, which needs the launch-set ISBNs. The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
    Then set up the review page (admin/README.md): email-code template, add each reviewer (the warning terms are seeded).
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
