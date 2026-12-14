@@ -1,7 +1,7 @@
 # Reader test
 
-**Status:** drafted 14 Dec 2026, waiting for the owner's approval. The decision rules (section 7) are proposals until
-they are approved, and they must be approved **before** the test starts, so the results can't be bent to fit afterwards.
+**Status:** decision rules (section 7) approved by the owner on 14 Dec 2026, before the test. Apply them as
+written; changing them now would mean reading the results to fit.
 
 The roadmap puts this test between Phase 3 (catalog) and Phase 4 (quiz and picks). The village is built, but nobody has
 used the catalog yet. Before more polish, real readers use the real app for a week.
@@ -29,7 +29,7 @@ The test needs all of these. Every one is waiting on the owner.
 - [ ] Supabase project created and linked, so the app reads the live catalog and feedback can be sent
 - [ ] Launch set reviewed: at least the Romance and Romantasy cottages, with spice, warnings and audience
 - [ ] Apple keys in GitHub, so a build reaches TestFlight
-- [ ] The decision rules in section 7 approved
+- [x] The decision rules in section 7 approved (14 Dec 2026)
 - [ ] Readers found (section 3), each with a tester code
 
 Feedback works without TestFlight changes: it's the "Send feedback" form in the app (section 6).
@@ -142,7 +142,7 @@ from reader_feedback
 order by tester_code, created_at;
 ```
 
-## 7. Decision rules (proposed; approve before the test)
+## 7. Decision rules (approved 14 Dec 2026)
 
 Counts are out of the readers who finished the week.
 
@@ -178,4 +178,3 @@ Used the app on days:          Feedback notes sent:
 
 1. Who are the readers, and who runs the sessions? The sessions need a person; I can't run them.
 2. Is there a thank-you, and what?
-3. Do you approve the decision rules in section 7 as written?
