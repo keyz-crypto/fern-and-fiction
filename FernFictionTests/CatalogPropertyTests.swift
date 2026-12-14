@@ -169,7 +169,8 @@ final class CatalogPropertyTests: XCTestCase {
     /// original found, plus matches inside letters that fold to several letters (ﬁ → fi, ß → ss), which the
     /// original missed: a property run found "i" inside "ﬁ". The original also matches half of an expanded
     /// letter (capital ẞ against a single "s"); the indexed search needs the whole "ss", so those books may
-    /// drop out, but only when the query holds such a letter. Any other difference fails.
+    /// drop out, but only when the query holds such a letter. Tags are searched the same way. Any other difference
+    /// fails.
     func testIndexedCatalogMatchesReference() {
         forAll("indexed equals reference", cases: 1500, { rng, size in
             let books = Gen.books(size: size, &rng)
@@ -192,7 +193,10 @@ final class CatalogPropertyTests: XCTestCase {
             if ids(a.filter { Set(ids(b)).contains($0.id) }) != ids(b.filter { kept.contains($0.id) }) {
                 return "search(\"\(query)\") reordered results"
             }
-            if let extra = a.first(where: { !ids(b).contains($0.id) && !expands($0.title) && !expands($0.author) }) {
+            // Tags fold like titles and authors (a property run found "ÉS" inside the tag "ëẞü": ẞ → ss).
+            if let extra = a.first(where: {
+                !ids(b).contains($0.id) && !expands($0.title) && !expands($0.author) && !$0.tags.contains(where: expands)
+            }) {
                 return "search(\"\(query)\") found \(extra.id) with no folding to explain it"
             }
             return nil

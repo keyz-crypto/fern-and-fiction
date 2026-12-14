@@ -125,6 +125,7 @@ Tests are pgTAP in `supabase/tests/catalog_test.sql`, run by the `Database` work
    markers are now anchored by their top edge.
 7. **Dusk roofs were 2.2:1 against the meadow,** below the 3:1 that WCAG 1.4.11 asks for graphics. Fixed: the dusk roof is now `#B04D35`, 3.1:1.
 8. **Titles sorted with `<` came out in different orders for a whole catalog and for one genre.** A property run (seed 18074685152488408609) found Swift's string comparison inconsistent on titles mixing accents, ß and ligatures, so a cottage could list its books out of order. Finder-style `localizedStandardCompare` failed the same check (on ẞ, İ and ı). Fixed: titles sort by `ReaderSortKey`, the folded title, then the exact title, then the id, compared code point by code point, which is a strict total order by construction. Checked by `testReaderOrderIsAStrictTotalOrder` and `testShelvesComeOutInReaderOrder`.
+9. **Searching "ÉS" found a book through its tag "ëẞü"** once search matched tags (seed 18422289723138501576). Kept: ẞ folds to "ss" in tags exactly as in titles (counterexample 4), so the match is right; the reference check now allows folding in tags as it does in titles and authors.
 
 Not covered by these tests:
 - **Poster text and SwiftUI's text size:** poster text (`PosterFont`) is scaled by UIKit's app-wide text size,
