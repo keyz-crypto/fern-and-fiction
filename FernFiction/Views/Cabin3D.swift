@@ -122,6 +122,7 @@ enum CabinScene {
     static let cameraAt = SCNVector3(4.6, 3.0, 11.2)
     static let lookAt = SCNVector3(0, 1.9, 0)
     static let fieldOfView: CGFloat = 64
+    static func bloom(dusk: Bool) -> CGFloat { dusk ? 0.7 : 0.12 }
 
     // Cabin footprint.
     static let width: Float = 6.0, depth: Float = 4.4
@@ -1117,19 +1118,20 @@ enum CabinScene {
         fillNode.light = fill
         root.addChildNode(fillNode)
 
-        // Window light spilling a short way onto the porch: soft, not a floodlight.
+        // Window light spilling a short way onto the porch: soft, not a floodlight. It stands out from the wall
+        // and fades within 2m, so it pools on the porch under the window instead of skimming along the logs.
         let front = faces(theme).front
         if theme.windows == .boardedGlowing || (dusk && theme.windows == .lit) {
             let lamp = SCNLight()
             lamp.type = .omni
             lamp.color = theme.windowGlow
-            lamp.intensity = theme.windows == .lit ? 140 : (dusk ? 90 : 70)
-            lamp.attenuationStartDistance = 0.2
-            lamp.attenuationEndDistance = 3.2
+            lamp.intensity = theme.windows == .lit ? 110 : (dusk ? 80 : 60)
+            lamp.attenuationStartDistance = 0.1
+            lamp.attenuationEndDistance = 2.0
             lamp.attenuationFalloffExponent = 2
             let lampNode = SCNNode()
             lampNode.light = lamp
-            lampNode.position = SCNVector3(1.4, footing + 1.35, front + 0.35)
+            lampNode.position = SCNVector3(1.4, footing + 1.1, front + 0.9)
             root.addChildNode(lampNode)
         }
         if theme.extras.contains(.fairyLights) && dusk {
@@ -1179,7 +1181,7 @@ enum CabinScene {
         cam.wantsHDR = true
         cam.wantsExposureAdaptation = false
         cam.exposureOffset = dusk ? 0.2 : (theme.overcast ? 0.1 : -0.1)
-        cam.bloomIntensity = dusk ? 0.7 : 0.12
+        cam.bloomIntensity = bloom(dusk: dusk)
         cam.bloomThreshold = dusk ? 0.7 : 0.95
         cam.bloomBlurRadius = 12
         cam.screenSpaceAmbientOcclusionIntensity = 1.1

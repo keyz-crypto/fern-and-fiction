@@ -272,6 +272,7 @@ struct VillageSceneView: UIViewRepresentable {
             cam.position = CabinScene.cameraAt
             cam.look(at: CabinScene.lookAt)
             cam.camera?.fieldOfView = CabinScene.fieldOfView
+            if let lens = cam.camera { lens.bloomIntensity = CabinScene.bloom(dusk: dusk) }
         }
         if let door = scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true) {
             door.removeAllActions()
@@ -313,6 +314,8 @@ struct VillageSceneView: UIViewRepresentable {
         cam.position = stand.position
         cam.orientation = stand.orientation
         cam.camera?.fieldOfView = 40
+        // Up close the doorway fills the frame, so the dusk glow is eased off to keep the wood and spines legible.
+        cam.camera?.bloomIntensity = CabinScene.bloom(dusk: dusk) * 0.4
         SCNTransaction.commit()
 
         scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true)?.runAction(.sequence([
