@@ -1118,20 +1118,23 @@ enum CabinScene {
         fillNode.light = fill
         root.addChildNode(fillNode)
 
-        // Window light spilling a short way onto the porch: soft, not a floodlight. It stands out from the wall
-        // and fades within 2m, so it pools on the porch under the window instead of skimming along the logs.
+        // Window light spilling onto the porch: a soft downlight out from the window, aimed at the boards, so it
+        // pools on the porch floor instead of washing the logs along the wall.
         let front = faces(theme).front
         if theme.windows == .boardedGlowing || (dusk && theme.windows == .lit) {
             let lamp = SCNLight()
-            lamp.type = .omni
+            lamp.type = .spot
             lamp.color = theme.windowGlow
-            lamp.intensity = theme.windows == .lit ? 110 : (dusk ? 80 : 60)
+            lamp.intensity = theme.windows == .lit ? 160 : (dusk ? 110 : 80)
+            lamp.spotInnerAngle = 30
+            lamp.spotOuterAngle = 95
             lamp.attenuationStartDistance = 0.1
-            lamp.attenuationEndDistance = 2.0
+            lamp.attenuationEndDistance = 2.4
             lamp.attenuationFalloffExponent = 2
             let lampNode = SCNNode()
             lampNode.light = lamp
-            lampNode.position = SCNVector3(1.4, footing + 1.1, front + 0.9)
+            lampNode.position = SCNVector3(1.4, footing + 1.3, front + 0.7)
+            lampNode.look(at: SCNVector3(1.4, footing, front + 1.3))
             root.addChildNode(lampNode)
         }
         if theme.extras.contains(.fairyLights) && dusk {
