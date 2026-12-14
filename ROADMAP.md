@@ -62,6 +62,9 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 
 ### Reader test (between Phase 3 and Phase 4)
 The village is built; nobody has used the catalog yet. Before more polish, put the real thing in front of readers.
+- [x] Plan: [READER-TEST.md](READER-TEST.md) (who, consent, the Day 0 tasks, the exit interview, decision rules to approve first)
+- [x] Feedback from the app: Profile > Send feedback, and "Something wrong with this book?" on every book page, into the insert-only `reader_feedback` table (capped at 100 notes an hour); shares the note instead when there's no server
+- [ ] Decision rules approved (owner), readers found and given tester codes (owner)
 - [ ] Launch set reviewed (at least the Romance and Romantasy cottages)
 - [ ] TestFlight build reading from Supabase: village, search (including moods and tropes), book pages
 - [ ] 5–10 readers use it for a week; ask how they actually choose a book (genre, mood, trope, "like X")

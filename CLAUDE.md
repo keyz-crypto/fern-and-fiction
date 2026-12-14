@@ -21,6 +21,7 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | ROADMAP.md | The 9 phases, their gates and a checklist of progress |
 | DECISIONS.md | Phase 0 decisions (data sources, Supabase, taxonomy...), each Proposed or Decided |
 | DESIGN.md | The Trailhead Map design system: six inks, two fonts, components, and taste rules the owner set. Binding for UI work |
+| READER-TEST.md | The reader test: who, consent, Day 0 tasks, exit interview, decision rules (proposed), how to read the feedback |
 | INVARIANTS.md | Layout and data invariants with proofs, the tests that check them, and every counterexample found |
 | `.impeccable/` | Design tokens sidecar (`design.json`), the village surface brief, saved audit reports |
 | `design/` | Contact sheets of the latest simulator screenshots (`draft-day.png`, `draft-dusk.png`, `draft-seasons.png`) |
@@ -34,6 +35,8 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `FernFiction/Model/CatalogStore.swift` | Which catalog the app shows: Supabase `catalog_books` (REST, guest key, paged), the copy saved on the device, or the bundled sample. Config from Info.plist `SupabaseURL`/`SupabaseKey` (build settings; blank = sample) |
 | `FernFiction/Model/Catalog.swift` | Catalog with indexes built once at load; `search` folds case/accents (ß→ss); `ReaderSortKey` (strict total order) |
 | `FernFiction/Views/RootView.swift` | Tab shell (Village, Browse, Library, Profile), cottage screen, Browse, Book page, `FactRow`, `Unmapped` dashed outline |
+| `FernFiction/Model/Feedback.swift` | `FeedbackTopic`, `FeedbackNote` (validation matches the database; `attachments` lists everything sent), `SupabaseFeedback` (insert-only POST to `reader_feedback`) |
+| `FernFiction/Views/FeedbackSheet.swift` | The feedback form (Profile and book page); `feedbackSender` environment value, `nil` = share instead |
 | `FernFiction/Views/Village3D.swift` | Wander: the 3D village (swipe between cabins, tap to walk to the door), its SceneKit view and camera moves |
 | `FernFiction/Views/Cabin3D.swift` | `CabinTheme` per genre and `CabinScene`, which builds each cabin scene in code from the CC0 textures in `Resources/Textures` |
 | `FernFiction/Views/VillageView.swift` | Wander/Map/List switch, `Season`, `Valley` palettes, `TrailLayout` geometry, map drawing, `CottageMarker` (door animation), `Signboard`, `SignPlate`, trail index |
@@ -65,7 +68,7 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 
 - A newer push cancels the older run.
 - A property test failure prints `Replay with PROPERTY_SEED=<n>`; the seed reproduces it exactly.
-- Screenshot launch arguments: `-screen village|village-door|map|map-mid|map-end|list|cottage|book|browse|browse-filters|browse-filtered`,
+- Screenshot launch arguments: `-screen village|village-door|map|map-mid|map-end|list|cottage|book|browse|browse-filters|browse-filtered|feedback`,
   `-season spring|summer|autumn|winter` (Map), `-lastCottage <genre>` (which cabin Wander opens at). The workflow shoots
   every screen in light and dark, each season on the Map, and the 3D village at all eight cabins.
 - Database: change the schema only with a new migration (`npx -y supabase@3.6.0 migration new <name>`), never by editing

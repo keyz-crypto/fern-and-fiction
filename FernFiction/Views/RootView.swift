@@ -50,7 +50,7 @@ struct RootView: View {
     }
 
     /// Screenshot hook: `-screen village|village-door|map|map-end|map-mid|list|cottage|book|browse|browse-filters|
-    /// browse-filtered` opens that screen at launch.
+    /// browse-filtered|feedback` opens that screen at launch.
     private func openLaunchScreen() {
         switch screen {
         case "list": UserDefaults.standard.set("List", forKey: "villageMode")
@@ -58,6 +58,7 @@ struct RootView: View {
         case "book":
             if let book = catalog.books(in: .fantasy).first { villagePath = [.cottage(.fantasy), .book(book)] }
         case "browse", "browse-filters", "browse-filtered": tab = "browse"
+        case "feedback": tab = "profile"
         case "village", "village-door": UserDefaults.standard.set("Wander", forKey: "villageMode")
         case "map", "map-end", "map-mid": UserDefaults.standard.set("Map", forKey: "villageMode")
         default: break
@@ -248,6 +249,7 @@ struct BookDetailView: View {
     let book: Book
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var openLink: BookLink?
+    @State private var showFeedback = false
 
     var body: some View {
         ScrollView {
@@ -300,6 +302,12 @@ struct BookDetailView: View {
                     }
                 }
                 .padding(.top, 28)
+                Button { showFeedback = true } label: {
+                    Label("Something wrong with this book? Tell us", systemImage: "exclamationmark.bubble")
+                        .font(.reading(.subheadline, weight: 600))
+                        .frame(minHeight: 44)
+                }
+                .padding(.top, 20)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
@@ -308,6 +316,9 @@ struct BookDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $openLink) { link in
             SafariView(url: link.url).ignoresSafeArea()
+        }
+        .sheet(isPresented: $showFeedback) {
+            FeedbackSheet(screen: "book", book: book, topic: .book)
         }
     }
 
@@ -518,6 +529,8 @@ struct LibraryView: View {
 struct ProfileView: View {
     let catalog: Catalog
     var origin: CatalogStore.Origin = .sample
+    // Screenshot hook: `-screen feedback` opens the feedback form.
+    @State private var showFeedback = UserDefaults.standard.string(forKey: "screen") == "feedback"
 
     /// Where the books on screen came from, in words.
     static func dataLabel(_ origin: CatalogStore.Origin) -> String {
@@ -535,6 +548,17 @@ struct ProfileView: View {
                     .foregroundStyle(Theme.inkSoft)
                     .listRowBackground(Theme.plate)
             }
+            Section {
+                Button { showFeedback = true } label: {
+                    Label("Send feedback", systemImage: "text.bubble")
+                }
+                .listRowBackground(Theme.plate)
+            } header: {
+                Text("Reader test")
+            } footer: {
+                Text("Tell us how you looked for a book, what helped and what got in the way.")
+                    .font(.reading(.footnote))
+            }
             Section("About") {
                 LabeledContent("Books", value: "\(catalog.books.count)").listRowBackground(Theme.plate)
                 LabeledContent("Data", value: ProfileView.dataLabel(origin)).listRowBackground(Theme.plate)
@@ -543,6 +567,7 @@ struct ProfileView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.ground)
         .navigationTitle("Profile")
+        .sheet(isPresented: $showFeedback) { FeedbackSheet(screen: "profile") }
     }
 }
 

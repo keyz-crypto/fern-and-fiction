@@ -20,6 +20,7 @@ The ten "your decision" items from the roadmap whiteboard, plus the ones already
 | Phase | Decision | Proposal | Why |
 |---|---|---|---|
 | 3 | Who reviews spice and warnings | **Open: needs your answer.** You, plus 1–3 trusted readers you recruit, working from `review_queue`, with a written rubric for each spice level and a fixed warning list | The launch set is ~25–50 hours of reviewing; it needs an owner and a rubric so reviews agree |
+| Reader test | Decision rules for the reader test | **Open: needs your answer before the test starts.** The rules in [READER-TEST.md](READER-TEST.md) section 7: when the village stays the home screen, when the quiz moves earlier, and what goes on the fix list | Agreed in advance, so a week of feedback can't be read to fit what we hoped |
 | — | Business model | Free app. Income from Bookshop.org affiliate links on buy buttons; library links always shown next to them and never hidden. Later, maybe an optional supporter tip. No ads, no selling data | Matches "legitimate links only" and "reader in charge"; costs at launch are small (Apple $99/year, Supabase free tier, a domain). Decide before Phase 6, which builds the buy links |
 | 4 | Quiz questions and scoring | 6–8 questions mapping to genre, mood and spice tolerance; drafted in Phase 4 | Better decided against the real catalog |
 | 4 | Recommendation weights | Genre match, mood tags, spice tolerance, popularity; each pick says why | Simple and explainable first, tuned later |
