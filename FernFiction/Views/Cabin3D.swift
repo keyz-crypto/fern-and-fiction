@@ -121,6 +121,7 @@ enum CabinScene {
     static let cameraName = "camera"
     static let cameraAt = SCNVector3(4.6, 3.0, 11.2)
     static let lookAt = SCNVector3(0, 1.9, 0)
+    static let fieldOfView: CGFloat = 64
 
     // Cabin footprint.
     static let width: Float = 6.0, depth: Float = 4.4
@@ -131,6 +132,8 @@ enum CabinScene {
     static let pitch: Float = 0.66 // about 38 degrees
     static let stoneThickness: Float = 0.4
     static let doorX: Float = -0.9
+    /// The doorway cut through the front wall: its half width and the height of its top above the footing.
+    static let doorHalf: Float = 0.55, doorTop: Float = 2.05
 
     static func make(theme: CabinTheme, dusk: Bool) -> SCNScene {
         var rng = Lcg(seed: theme.seed)
@@ -240,7 +243,9 @@ enum CabinScene {
 
     /// Node names the village looks up: taps on these open the cottage; the door swings on entry.
     static let tappable: Set<String> = ["cabin", "signpost", "landmark"]
-    static let doorName = "door", doorwayName = "doorway"
+    static let doorName = "door", roomLightName = "roomLight"
+    /// Interior nodes are lit by the room light alone; it leaves the outside walls and the meadow alone.
+    static let roomCategory = 2
 
     static func cabin(theme: CabinTheme, dusk: Bool, _ rng: inout Lcg) -> SCNNode {
         let cabin = SCNNode()
@@ -318,21 +323,24 @@ enum CabinScene {
             cabin.addChildNode(node(box(1.5, 0.2, 0.6, chamfer: 0.03), stone, at: SCNVector3(doorX, 0.1, front + 0.35)))
         }
 
-        // Door: dark planks; ajar onto blackness when abandoned.
+        // Door: planks hung over a real doorway; ajar onto the dark room when abandoned.
         let doorFace = front + 0.02
-        let doorway = node(box(1.1, 2.05, 0.04, chamfer: 0), plain(Scene3DPalette.darkInterior),
-                           at: SCNVector3(doorX, footing + 1.03, doorFace))
-        doorway.name = doorwayName
-        cabin.addChildNode(doorway)
+        let jamb = textured("logs", repeats: (0.3, 1.2), tint: Scene3DPalette.naturalWood.withBrightness(0.6), rotate: true)
+        for x in [doorX - doorHalf - 0.05, doorX + doorHalf + 0.05] {
+            cabin.addChildNode(node(box(0.1, doorTop, 0.12), jamb, at: SCNVector3(x, footing + doorTop / 2, doorFace)))
+        }
+        cabin.addChildNode(node(box(doorHalf * 2 + 0.2, 0.12, 0.14), jamb,
+                                at: SCNVector3(doorX, footing + doorTop + 0.06, doorFace)))
         let hinge = SCNNode()
         hinge.name = doorName
-        hinge.position = SCNVector3(doorX - 0.52, footing + 1.03, doorFace + 0.05)
+        hinge.position = SCNVector3(doorX - doorHalf, footing + doorTop / 2, doorFace + 0.06)
         let swing: Float = theme.doorAjar ? -0.55 : 0
         hinge.eulerAngles = SCNVector3(0, swing, 0)
-        hinge.addChildNode(node(box(1.0, 2.0, 0.08),
+        hinge.addChildNode(node(box(doorHalf * 2, doorTop - 0.04, 0.08),
                                 textured("logs", repeats: (0.6, 1.4), tint: theme.wallTint.withBrightness(0.6),
-                                         rotate: true), at: SCNVector3(0.5, 0, 0)))
+                                         rotate: true), at: SCNVector3(doorHalf, 0, 0)))
         cabin.addChildNode(hinge)
+        cabin.addChildNode(room(theme: theme, dusk: dusk, &rng))
 
         // A window beside the door and one on the gable end.
         let side = faces(theme).side
@@ -341,6 +349,80 @@ enum CabinScene {
             cabin.addChildNode(window(theme: theme, dusk: dusk, at: SCNVector3(x, footing + 1.35, z), yaw: yaw, &rng))
         }
         return cabin
+    }
+
+    /// The room behind the door: a plank floor and back wall, a rug, a bookshelf facing the doorway and, in kept
+    /// cabins, a hanging lamp. Its own light (off until you walk in, on at dusk in lit cabins) touches only the room.
+    static func room(theme: CabinTheme, dusk: Bool, _ rng: inout Lcg) -> SCNNode {
+        let room = SCNNode()
+        let wall: Float = theme.walls == .logs ? logRadius : stoneThickness / 2
+        let back = -depth / 2 + wall, inside = width - wall * 2 - 0.1
+        let planks = textured("logs", repeats: (4, 1.5), tint: Scene3DPalette.naturalWood.withBrightness(0.75))
+        room.addChildNode(node(box(inside, 0.04, depth - wall * 2 - 0.1), planks, at: SCNVector3(0, footing + 0.02, 0)))
+        let panel = textured("logs", repeats: (1, 3), tint: Scene3DPalette.naturalWood.withBrightness(0.7), rotate: true)
+        room.addChildNode(node(box(inside, wallTop - footing, 0.04), panel,
+                               at: SCNVector3(0, (footing + wallTop) / 2, back + 0.04)))
+        room.addChildNode(node(box(1.7, 0.012, 1.2, chamfer: 0), plain(Scene3DPalette.rug, roughness: 1),
+                               at: SCNVector3(doorX, footing + 0.046, -0.1)))
+
+        // Bookshelf straight through the doorway.
+        let shelfZ = back + 0.25
+        let wood = textured("logs", repeats: (1, 0.4), tint: Scene3DPalette.naturalWood.withBrightness(0.55))
+        for x in [doorX - 0.82, doorX + 0.82] {
+            room.addChildNode(node(box(0.06, 2.0, 0.34), wood, at: SCNVector3(x, footing + 1.0, shelfZ)))
+        }
+        for level in 0..<4 {
+            let y = footing + 0.1 + Float(level) * 0.6
+            room.addChildNode(node(box(1.7, 0.05, 0.34), wood, at: SCNVector3(doorX, y, shelfZ)))
+            guard level < 3 else { continue }
+            var x = doorX - 0.76
+            while x < doorX + 0.72 {
+                let thick = 0.05 + 0.04 * rng.unit(), tall = 0.3 + 0.16 * rng.unit()
+                let ink = Scene3DPalette.bookSpines[Int(rng.unit() * 4) % 4].withBrightness(0.8 + 0.4 * CGFloat(rng.unit()))
+                let lean: Float = rng.unit() > 0.9 ? 0.18 : 0
+                room.addChildNode(node(box(thick, tall, 0.24, chamfer: 0.004), plain(ink, roughness: 0.7),
+                                       at: SCNVector3(x + thick / 2, y + 0.025 + tall / 2, shelfZ),
+                                       euler: SCNVector3(0, 0, lean)))
+                x += thick + 0.006 + (rng.unit() > 0.85 ? 0.08 : 0)
+            }
+        }
+        if theme.windows == .lit {
+            let lampX = doorX + 1.1
+            room.addChildNode(node(SCNCylinder(radius: 0.008, height: 0.7), plain(Scene3DPalette.darkInterior),
+                                   at: SCNVector3(lampX, wallTop - 0.35, -0.3)))
+            room.addChildNode(node(SCNSphere(radius: 0.09),
+                                   plain(theme.windowGlow, roughness: 0.3, emission: theme.windowGlow, emissionIntensity: 1.6),
+                                   at: SCNVector3(lampX, wallTop - 0.74, -0.3)))
+        }
+        room.enumerateHierarchy { n, _ in n.categoryBitMask = roomCategory }
+
+        let light = SCNLight()
+        light.type = .omni
+        light.color = theme.windowGlow
+        light.intensity = roomBaseline(theme, dusk: dusk)
+        light.attenuationStartDistance = 0.5
+        light.attenuationEndDistance = 4.5
+        light.categoryBitMask = roomCategory
+        let bulb = SCNNode()
+        bulb.name = roomLightName
+        bulb.light = light
+        bulb.position = SCNVector3(doorX + 0.4, footing + 1.9, -0.3)
+        room.addChildNode(bulb)
+        return room
+    }
+
+    /// The room light before anyone walks in: on at dusk in kept cabins, otherwise off.
+    static func roomBaseline(_ theme: CabinTheme, dusk: Bool) -> CGFloat {
+        theme.windows == .lit && dusk ? 220 : 0
+    }
+
+    /// The room light once the door is open: warm in kept cabins, red at Horror, nothing at Mystery.
+    static func roomEntered(_ theme: CabinTheme, dusk: Bool) -> CGFloat {
+        switch theme.windows {
+        case .lit: dusk ? 320 : 520
+        case .boardedGlowing: dusk ? 220 : 300
+        case .boarded: 0
+        }
     }
 
     static func logWalls(_ cabin: SCNNode, theme: CabinTheme, _ rng: inout Lcg) {
@@ -363,7 +445,15 @@ enum CabinScene {
         // Front and back logs run along x, side logs along z, half a row apart so the corners interlock.
         for i in 0..<logRows {
             let y = footing + r + Float(i) * s
-            log(length: w + 0.8, at: SCNVector3(0, y, d / 2), alongX: true)
+            if y < footing + doorTop {
+                // Two logs either side of the doorway.
+                let left = -(w + 0.8) / 2, right = (w + 0.8) / 2
+                let gapL = doorX - doorHalf, gapR = doorX + doorHalf
+                log(length: gapL - left, at: SCNVector3((left + gapL) / 2, y, d / 2), alongX: true)
+                log(length: right - gapR, at: SCNVector3((gapR + right) / 2, y, d / 2), alongX: true)
+            } else {
+                log(length: w + 0.8, at: SCNVector3(0, y, d / 2), alongX: true)
+            }
             log(length: w + 0.8, at: SCNVector3(0, y, -d / 2), alongX: true)
             log(length: d + 0.8, at: SCNVector3(w / 2, y + s / 2, 0), alongX: false)
             log(length: d + 0.8, at: SCNVector3(-w / 2, y + s / 2, 0), alongX: false)
@@ -386,7 +476,13 @@ enum CabinScene {
         let y = footing + height / 2
         let wall = textured("stone", repeats: (3, 1.2), tint: theme.wallTint)
         let end = textured("stone", repeats: (2.2, 1.2), tint: theme.wallTint)
-        cabin.addChildNode(node(box(w + t, height, t), wall, at: SCNVector3(0, y, d / 2)))
+        // Front wall in three pieces around the doorway.
+        let left = -(w + t) / 2, right = (w + t) / 2, gapL = doorX - doorHalf, gapR = doorX + doorHalf
+        cabin.addChildNode(node(box(gapL - left, height, t), wall, at: SCNVector3((left + gapL) / 2, y, d / 2)))
+        cabin.addChildNode(node(box(right - gapR, height, t), wall, at: SCNVector3((gapR + right) / 2, y, d / 2)))
+        let over = wallTop - (footing + doorTop)
+        cabin.addChildNode(node(box(gapR - gapL, over, t), wall,
+                                at: SCNVector3(doorX, footing + doorTop + over / 2, d / 2)))
         cabin.addChildNode(node(box(w + t, height, t), wall, at: SCNVector3(0, y, -d / 2)))
         cabin.addChildNode(node(box(t, height, d), end, at: SCNVector3(w / 2, y, 0)))
         cabin.addChildNode(node(box(t, height, d), end, at: SCNVector3(-w / 2, y, 0)))
@@ -1077,7 +1173,7 @@ enum CabinScene {
     static func camera(theme: CabinTheme, dusk: Bool) -> SCNNode {
         let cam = SCNCamera()
         cam.projectionDirection = .horizontal
-        cam.fieldOfView = 64
+        cam.fieldOfView = fieldOfView
         cam.zNear = 0.1
         cam.zFar = 150
         cam.wantsHDR = true

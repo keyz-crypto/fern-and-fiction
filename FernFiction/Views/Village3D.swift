@@ -54,6 +54,17 @@ struct Village3DView: View {
                 }
             controls
         }
+        .overlay(alignment: .top) {
+            if catalog.isSample {
+                Text("Sample shelf while the catalog is built")
+                    .font(.reading(.caption1, weight: 500))
+                    .foregroundStyle(Theme.charcoal)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .modifier(SignPlate())
+                    .padding(.top, 8)
+            }
+        }
         .sensoryFeedback(.selection, trigger: index)
         .onAppear {
             entering = false
@@ -63,15 +74,7 @@ struct Village3DView: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 10) {
-            if catalog.isSample {
-                Text("Sample shelf while the catalog is built")
-                    .font(.reading(.caption1, weight: 500))
-                    .foregroundStyle(Theme.charcoal)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .modifier(SignPlate())
-            }
+        VStack(spacing: 8) {
             HStack {
                 arrow(-1, symbol: "chevron.left")
                 Spacer()
@@ -82,7 +85,7 @@ struct Village3DView: View {
                     }
                     .foregroundStyle(Theme.charcoal)
                     .padding(.horizontal, 18)
-                    .frame(minHeight: 48)
+                    .frame(minHeight: 44)
                     .modifier(SignPlate())
                 }
                 .buttonStyle(MarkerPress())
@@ -93,7 +96,7 @@ struct Village3DView: View {
             trailStrip
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .padding(.bottom, 10)
         .disabled(entering)
     }
 
@@ -103,7 +106,7 @@ struct Village3DView: View {
             ForEach(Array(Genre.allCases.enumerated()), id: \.element) { i, g in
                 Button { walk(to: i) } label: {
                     BlazeView(blaze: g.blaze, size: 22, plated: false)
-                        .frame(width: 36, height: 40)
+                        .frame(width: 36, height: 34)
                         .overlay(alignment: .bottom) {
                             if i == index {
                                 Capsule().fill(Theme.marigold).frame(width: 22, height: 4).padding(.bottom, 2)
@@ -125,7 +128,7 @@ struct Village3DView: View {
             Image(systemName: symbol)
                 .font(.poster(20, relativeTo: .headline))
                 .foregroundStyle(Theme.charcoal)
-                .frame(width: 48, height: 48)
+                .frame(width: 44, height: 44)
                 .modifier(SignPlate())
         }
         .buttonStyle(MarkerPress())
@@ -228,7 +231,7 @@ struct VillageSceneView: UIViewRepresentable {
 
         if key != c.shown {
             let scene = c.scene(genre, dusk: dusk)
-            Self.reset(scene, theme: theme)
+            Self.reset(scene, theme: theme, dusk: dusk)
             let sameCabin = c.shown.hasPrefix("\(genre.rawValue)-")
             if c.shown.isEmpty {
                 view.scene = scene
@@ -251,7 +254,7 @@ struct VillageSceneView: UIViewRepresentable {
             }
         }
         if homeToken != c.home {
-            if c.home >= 0, let scene = view.scene { Self.reset(scene, theme: theme) }
+            if c.home >= 0, let scene = view.scene { Self.reset(scene, theme: theme, dusk: dusk) }
             c.home = homeToken
         }
         if entering && !c.wasEntering, let scene = view.scene { Self.walkToDoor(scene, theme: theme, dusk: dusk) }
@@ -262,20 +265,20 @@ struct VillageSceneView: UIViewRepresentable {
         scene.rootNode.childNode(withName: CabinScene.cameraName, recursively: false)
     }
 
-    /// Camera back on the trail, door as the cabin keeps it, the doorway dark.
-    static func reset(_ scene: SCNScene, theme: CabinTheme) {
+    /// Camera back on the trail at its usual lens, door as the cabin keeps it, the room light as it was.
+    static func reset(_ scene: SCNScene, theme: CabinTheme, dusk: Bool) {
         if let cam = camera(scene) {
             cam.removeAllActions()
             cam.position = CabinScene.cameraAt
             cam.look(at: CabinScene.lookAt)
+            cam.camera?.fieldOfView = CabinScene.fieldOfView
         }
         if let door = scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true) {
             door.removeAllActions()
             door.eulerAngles = SCNVector3(0, theme.doorAjar ? -0.55 : 0, 0)
         }
-        if let doorway = scene.rootNode.childNode(withName: CabinScene.doorwayName, recursively: true) {
-            doorway.geometry?.firstMaterial?.emission.intensity = 0
-        }
+        scene.rootNode.childNode(withName: CabinScene.roomLightName, recursively: true)?.light?.intensity =
+            CabinScene.roomBaseline(theme, dusk: dusk)
     }
 
     /// The camera comes in from the side it walked from and settles on the cabin, as if arriving along the trail.
@@ -295,34 +298,33 @@ struct VillageSceneView: UIViewRepresentable {
         SCNTransaction.commit()
     }
 
-    /// Up the path to stand before the door; the door swings in and the room behind it lights up.
+    /// Up the path to stand on the step before the door, the lens narrowing as you near it; the door swings open and
+    /// the room behind it lights up (warm in kept cabins, red at Horror, dark at Mystery).
     static func walkToDoor(_ scene: SCNScene, theme: CabinTheme, dusk: Bool) {
         guard let cam = camera(scene) else { return }
         let front = CabinScene.faces(theme).front
-        let doorCentre = SCNVector3(CabinScene.doorX, CabinScene.footing + 1.15, front)
+        let into = SCNVector3(CabinScene.doorX, CabinScene.footing + 1.15, front - 1.2)
         let stand = SCNNode()
-        stand.position = SCNVector3(CabinScene.doorX + 0.8, CabinScene.footing + 1.75, front + (theme.porch ? 3.2 : 2.6))
-        stand.look(at: doorCentre)
+        stand.position = SCNVector3(CabinScene.doorX + 0.45, CabinScene.footing + 1.6, front + 4.3)
+        stand.look(at: into)
         SCNTransaction.begin()
         SCNTransaction.animationDuration = 1.0
         SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         cam.position = stand.position
         cam.orientation = stand.orientation
+        cam.camera?.fieldOfView = 40
         SCNTransaction.commit()
 
         scene.rootNode.childNode(withName: CabinScene.doorName, recursively: true)?.runAction(.sequence([
             .wait(duration: 0.45),
-            .rotateTo(x: 0, y: -1.35, z: 0, duration: 0.5, usesShortestUnitArc: true),
+            .rotateTo(x: 0, y: -1.45, z: 0, duration: 0.5, usesShortestUnitArc: true),
         ]))
-        // Kept cabins are lit inside; abandoned ones stay dark (or glow red, for Horror).
-        if theme.windows != .boarded,
-           let room = scene.rootNode.childNode(withName: CabinScene.doorwayName, recursively: true)?.geometry?.firstMaterial {
-            room.emission.contents = theme.windowGlow
-            room.emission.intensity = 0
+        if let light = scene.rootNode.childNode(withName: CabinScene.roomLightName, recursively: true)?.light {
+            let target = CabinScene.roomEntered(theme, dusk: dusk)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 SCNTransaction.begin()
                 SCNTransaction.animationDuration = 0.5
-                room.emission.intensity = dusk ? 1.3 : 0.9
+                light.intensity = target
                 SCNTransaction.commit()
             }
         }

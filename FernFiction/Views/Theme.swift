@@ -254,6 +254,7 @@ enum Scene3DPalette {
     static let darkInterior = UIColor(hex: 0x0C0D0C)
     static let metal = UIColor(hex: 0x9AA4AE)
     static let banner = UIColor(hex: 0xE7A23B)
+    static let rug = UIColor(hex: 0x9E4A35)
     static let bookSpines = [UIColor(hex: 0x2F4A3A), UIColor(hex: 0xC6553A), UIColor(hex: 0xE7A23B), UIColor(hex: 0x7FA6B5)]
     static let smoke = UIColor(hex: 0xE8E4DC)
 }
