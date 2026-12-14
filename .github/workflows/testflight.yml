@@ -80,7 +80,7 @@ jobs:
             name=$1; shift
             xcrun simctl terminate "$SIM_UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$SIM_UDID" "$BID" "$@"
-            sleep 5
+            sleep "${WAIT:-5}"
             xcrun simctl io "$SIM_UDID" screenshot "screenshots/$name.png"
           }
           for mode in light dark; do
@@ -96,6 +96,9 @@ jobs:
               shoot "season-$season-$mode" -screen village -season "$season"
             done
             shoot "cottage-winter-$mode" -screen cottage -season winter
+            # 3D cabin prototype: shaders compile on first launch, so give it longer.
+            WAIT=12 shoot "cabin3d-romance-$mode" -screen cabin3d -cabin romance
+            WAIT=12 shoot "cabin3d-mystery-$mode" -screen cabin3d -cabin mystery
           done
           ls -la screenshots
 
