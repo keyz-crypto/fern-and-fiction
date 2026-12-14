@@ -97,8 +97,9 @@ jobs:
             done
             shoot "cottage-winter-$mode" -screen cottage -season winter
             # 3D cabin prototype: shaders compile on first launch, so give it longer.
-            WAIT=12 shoot "cabin3d-romance-$mode" -screen cabin3d -cabin romance
-            WAIT=12 shoot "cabin3d-mystery-$mode" -screen cabin3d -cabin mystery
+            for cabin in romance romantasy fantasy mystery sciFi literary horror historical; do
+              WAIT=10 shoot "cabin3d-$cabin-$mode" -screen cabin3d -cabin "$cabin"
+            done
           done
           ls -la screenshots
 

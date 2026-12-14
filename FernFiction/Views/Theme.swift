@@ -184,33 +184,76 @@ struct TriangleShape: Shape {
 
 /// Light and tints for the 3D cabins (Cabin3D.swift). Raw colours live here with the rest of the palette.
 enum Scene3DPalette {
-    // Sky and haze.
-    static let skyDay = UIColor(hex: 0x9CC0CE)
-    static let horizonDay = UIColor(hex: 0xDCE6E2)
-    static let skyDusk = UIColor(hex: 0x1F2B3A)
-    static let horizonDusk = UIColor(hex: 0xC9775A)
-    static let fogMystery = UIColor(hex: 0x8E9A94)
-    static let fogMysteryDusk = UIColor(hex: 0x2A3330)
-    // Sun and fill.
+    // Skies, per genre: (day overhead, day horizon, dusk overhead, dusk horizon, dusk sun).
+    static let skyRomance = (UIColor(hex: 0x6FA3C8), UIColor(hex: 0xD8E6E6), UIColor(hex: 0x2A2440),
+                             UIColor(hex: 0xD9825E), UIColor(hex: 0xFF9A5C))
+    static let skyRomantasy = (UIColor(hex: 0x8FA0D8), UIColor(hex: 0xEAD8E8), UIColor(hex: 0x2A1E48),
+                               UIColor(hex: 0xC77AA8), UIColor(hex: 0xFF8AA8))
+    static let skyFantasy = (UIColor(hex: 0x7AA6C2), UIColor(hex: 0xDDE8DA), UIColor(hex: 0x1E2A40),
+                             UIColor(hex: 0xE0A060), UIColor(hex: 0xFFA860))
+    static let skyMystery = (UIColor(hex: 0x7E8A86), UIColor(hex: 0x8E9A94), UIColor(hex: 0x1A201E),
+                             UIColor(hex: 0x2A3330), UIColor(hex: 0x8A9A9A))
+    static let skySciFi = (UIColor(hex: 0x5E90C0), UIColor(hex: 0xD0DEE8), UIColor(hex: 0x0A1020),
+                           UIColor(hex: 0x3A4A78), UIColor(hex: 0x8AA8FF))
+    static let skyLiterary = (UIColor(hex: 0x8AAEC4), UIColor(hex: 0xE8E2D2), UIColor(hex: 0x26283A),
+                              UIColor(hex: 0xB88A6A), UIColor(hex: 0xFFB070))
+    static let skyHorror = (UIColor(hex: 0x5A5654), UIColor(hex: 0x7A706C), UIColor(hex: 0x120C0C),
+                            UIColor(hex: 0x3A1C1A), UIColor(hex: 0x8A3A30))
+    static let skyHistorical = (UIColor(hex: 0x7EA8C8), UIColor(hex: 0xE6E0CC), UIColor(hex: 0x2A2A3E),
+                                UIColor(hex: 0xCC8A58), UIColor(hex: 0xFF9A5C))
+    // Sun by day and fill light.
     static let sunDay = UIColor(hex: 0xFFF1DC)
-    static let sunDusk = UIColor(hex: 0xFF9A5C)
     static let sunOvercast = UIColor(hex: 0xC9D2D0)
     static let fillDay = UIColor(hex: 0xB9CCD6)
     static let fillDusk = UIColor(hex: 0x51607A)
-    // Lamps.
-    static let lamp = UIColor(hex: 0xFFB45E)
+    // Window light.
+    static let warmLamp = UIColor(hex: 0xFFB45E)
+    static let pinkLamp = UIColor(hex: 0xFFA6C0)
+    static let cyanLamp = UIColor(hex: 0x7FD8F0)
+    static let redGlow = UIColor(hex: 0xC0281E)
     static let lantern = UIColor(hex: 0xD8C27A)
-    // Materials.
+    static let fairyBulb = UIColor(hex: 0xFFD9A0)
+    static let firefly = UIColor(hex: 0xE8F08A)
+    // Walls (multiplied over the log or stone texture).
+    static let honeyWood = UIColor(hex: 0xF0C892)
+    static let lavenderWood = UIColor(hex: 0xD8C8E0)
+    static let naturalWood = UIColor(hex: 0xE0C8A8)
+    static let weatheredWood = UIColor(hex: 0x9A9890)
+    static let coolWood = UIColor(hex: 0xB8C2CC)
+    static let paleStone = UIColor(hex: 0xD8D0C8)
+    static let charredWood = UIColor(hex: 0x5A5250)
+    static let oldStone = UIColor(hex: 0xE6D6B6)
+    // Roofs.
+    static let warmShingle = UIColor(hex: 0xC98E6A)
+    static let plumShingle = UIColor(hex: 0x8A5A8E)
+    static let slateShingle = UIColor(hex: 0x6A7A8A)
+    static let mossShingle = UIColor(hex: 0x6F7F5A)
+    static let metalRoof = UIColor(hex: 0x5A6670)
+    static let greenShingle = UIColor(hex: 0x5E7A60)
+    static let charredShingle = UIColor(hex: 0x3A3634)
+    static let straw = UIColor(hex: 0xD4B060)
+    // Ground (multiplied over the grass texture) and grass blades.
+    static let liveGrass = UIColor(hex: 0xE2F0C8)
+    static let mossGrass = UIColor(hex: 0xC8E0B0)
+    static let autumnGrass = UIColor(hex: 0xEEE2B0)
+    static let deadGrass = UIColor(hex: 0xB8AE8C)
+    static let ashGrass = UIColor(hex: 0x7A7464)
+    static let liveBlade = UIColor(hex: 0x56733A)
+    static let deadBlade = UIColor(hex: 0x86805E)
+    // Trees and plants.
     static let pineNeedles = UIColor(hex: 0x24402F)
+    static let bush = UIColor(hex: 0x3A5A36)
+    static let birchBark = UIColor(hex: 0xE8E4DA)
+    static let birchLeaves = UIColor(hex: 0xB8B850)
     static let deadWood = UIColor(hex: 0x6B6660)
+    static let mushroomCap = UIColor(hex: 0xC6553A)
+    static let mushroomStem = UIColor(hex: 0xF2E6C9)
+    static let petals = [UIColor(hex: 0xD9546B), UIColor(hex: 0xE7A23B), UIColor(hex: 0xF2E6C9), UIColor(hex: 0xB0466A)]
+    // Things.
     static let glassDay = UIColor(hex: 0x2A3A44)
     static let darkInterior = UIColor(hex: 0x0C0D0C)
-    static let honeyWood = UIColor(hex: 0xF0C892)
-    static let weatheredWood = UIColor(hex: 0x9A9890)
-    static let warmShingle = UIColor(hex: 0xC98E6A)
-    static let mossShingle = UIColor(hex: 0x6F7F5A)
-    static let liveGrass = UIColor(hex: 0xE2F0C8)
-    static let deadGrass = UIColor(hex: 0xB8AE8C)
-    static let petals = [UIColor(hex: 0xD9546B), UIColor(hex: 0xE7A23B), UIColor(hex: 0xF2E6C9), UIColor(hex: 0xB0466A)]
+    static let metal = UIColor(hex: 0x9AA4AE)
+    static let banner = UIColor(hex: 0xE7A23B)
+    static let bookSpines = [UIColor(hex: 0x2F4A3A), UIColor(hex: 0xC6553A), UIColor(hex: 0xE7A23B), UIColor(hex: 0x7FA6B5)]
     static let smoke = UIColor(hex: 0xE8E4DC)
 }

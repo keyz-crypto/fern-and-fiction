@@ -1,61 +1,118 @@
 import SceneKit
+import SpriteKit
 import SwiftUI
 import UIKit
 
 // MARK: - Themes
 
-/// How a genre's cabin looks. Each cottage is the same log cabin dressed for its genre: Romance is warm and cared
-/// for; Mystery & Thriller is abandoned, overgrown and fogged in. (Prototype: two themes; the rest follow.)
+/// How a genre's cabin looks. Every cottage starts from the same cabin and is dressed for its genre: Romance is
+/// warm and cared for, Mystery & Thriller abandoned in fog, Horror worse, Sci-Fi an observatory, and so on.
 struct CabinTheme {
-    enum Windows { case lit, boarded }
+    enum Walls { case logs, stone }
+    enum Windows { case lit, boarded, boardedGlowing }
+    enum Trees { case pine, birch, dead }
+    enum Extra: Hashable {
+        case flowerBoxes, smoke, lantern, deadTree, fairyLights, fireflies, mushrooms, tower, observatory, dish,
+             fence, bench, roofHole, bushes
+    }
+
+    struct Sky {
+        var dayTop, dayHorizon, duskTop, duskHorizon, duskSun: UIColor
+        init(_ c: (UIColor, UIColor, UIColor, UIColor, UIColor)) {
+            (dayTop, dayHorizon, duskTop, duskHorizon, duskSun) = c
+        }
+    }
 
     var name: String
-    var logTint: UIColor
+    var seed: UInt64
+    var walls: Walls = .logs
+    var wallTint: UIColor
     var roofTint: UIColor
+    var roofThickness: Float = 0.14
     /// Extra pitch on one roof side, radians: a sagging roof.
-    var roofSag: Float
+    var roofSag: Float = 0
     /// Random lean on logs and boards, radians: 0 is square and kept.
-    var wear: Float
-    var windows: Windows
-    var doorAjar: Bool
-    var flowerBoxes: Bool
-    var chimneySmoke: Bool
-    var lantern: Bool
-    var deadTree: Bool
-    var grassTint: UIColor
+    var wear: Float = 0
+    var porch = true
+    var windows: Windows = .lit
+    var windowGlow: UIColor = Scene3DPalette.warmLamp
+    var doorAjar = false
+    var extras: Set<Extra> = []
+    var trees: Trees = .pine
+    var grassTint: UIColor = Scene3DPalette.liveGrass
+    var blade: UIColor = Scene3DPalette.liveBlade
+    var sky: Sky
     /// Overcast by day (a flat grey sun) instead of sunshine.
-    var overcast: Bool
-    var fogDay: (start: CGFloat, end: CGFloat)
-    var fogDusk: (start: CGFloat, end: CGFloat)
-    var saturation: CGFloat
+    var overcast = false
+    var stars = false
+    var fogDay: (start: CGFloat, end: CGFloat) = (24, 70)
+    var fogDusk: (start: CGFloat, end: CGFloat) = (16, 55)
+    var saturation: CGFloat = 1.05
 
     static let romance = CabinTheme(
-        name: "Romance", logTint: Scene3DPalette.honeyWood, roofTint: Scene3DPalette.warmShingle, roofSag: 0,
-        wear: 0, windows: .lit, doorAjar: false, flowerBoxes: true, chimneySmoke: true, lantern: false,
-        deadTree: false, grassTint: Scene3DPalette.liveGrass, overcast: false,
-        fogDay: (24, 70), fogDusk: (16, 55), saturation: 1.08)
+        name: "Romance", seed: 7, wallTint: Scene3DPalette.honeyWood, roofTint: Scene3DPalette.warmShingle,
+        extras: [.flowerBoxes, .smoke, .bushes], sky: Sky(Scene3DPalette.skyRomance), saturation: 1.08)
+
+    static let romantasy = CabinTheme(
+        name: "Romantasy", seed: 11, wallTint: Scene3DPalette.lavenderWood, roofTint: Scene3DPalette.plumShingle,
+        windowGlow: Scene3DPalette.pinkLamp, extras: [.fairyLights, .fireflies, .mushrooms, .flowerBoxes, .bushes],
+        grassTint: Scene3DPalette.mossGrass, sky: Sky(Scene3DPalette.skyRomantasy), stars: true, saturation: 1.1)
+
+    static let fantasy = CabinTheme(
+        name: "Fantasy", seed: 17, wallTint: Scene3DPalette.naturalWood, roofTint: Scene3DPalette.slateShingle,
+        extras: [.tower, .smoke, .lantern, .mushrooms], grassTint: Scene3DPalette.mossGrass,
+        sky: Sky(Scene3DPalette.skyFantasy), stars: true)
 
     static let mystery = CabinTheme(
-        name: "Mystery & Thriller", logTint: Scene3DPalette.weatheredWood, roofTint: Scene3DPalette.mossShingle,
-        roofSag: 0.07, wear: 0.05, windows: .boarded, doorAjar: true, flowerBoxes: false, chimneySmoke: false,
-        lantern: true, deadTree: true, grassTint: Scene3DPalette.deadGrass, overcast: true,
-        fogDay: (6, 30), fogDusk: (4, 22), saturation: 0.62)
+        name: "Mystery & Thriller", seed: 13, wallTint: Scene3DPalette.weatheredWood,
+        roofTint: Scene3DPalette.mossShingle, roofSag: 0.07, wear: 0.05, windows: .boarded, doorAjar: true,
+        extras: [.lantern, .deadTree], grassTint: Scene3DPalette.deadGrass, blade: Scene3DPalette.deadBlade,
+        sky: Sky(Scene3DPalette.skyMystery), overcast: true, fogDay: (6, 30), fogDusk: (4, 22), saturation: 0.62)
+
+    static let sciFi = CabinTheme(
+        name: "Science Fiction", seed: 19, wallTint: Scene3DPalette.coolWood, roofTint: Scene3DPalette.metalRoof,
+        windowGlow: Scene3DPalette.cyanLamp, extras: [.observatory, .dish], sky: Sky(Scene3DPalette.skySciFi),
+        stars: true, fogDay: (30, 90), fogDusk: (24, 80))
+
+    static let literary = CabinTheme(
+        name: "Literary", seed: 23, walls: .stone, wallTint: Scene3DPalette.paleStone,
+        roofTint: Scene3DPalette.greenShingle, extras: [.bench, .smoke, .bushes], trees: .birch,
+        grassTint: Scene3DPalette.autumnGrass, sky: Sky(Scene3DPalette.skyLiterary), saturation: 0.95)
+
+    static let horror = CabinTheme(
+        name: "Horror", seed: 29, wallTint: Scene3DPalette.charredWood, roofTint: Scene3DPalette.charredShingle,
+        roofSag: 0.12, wear: 0.09, windows: .boardedGlowing, windowGlow: Scene3DPalette.redGlow, doorAjar: true,
+        extras: [.roofHole, .deadTree], trees: .dead, grassTint: Scene3DPalette.ashGrass,
+        blade: Scene3DPalette.deadBlade, sky: Sky(Scene3DPalette.skyHorror), overcast: true,
+        fogDay: (5, 26), fogDusk: (3, 20), saturation: 0.55)
+
+    static let historical = CabinTheme(
+        name: "Historical", seed: 31, walls: .stone, wallTint: Scene3DPalette.oldStone,
+        roofTint: Scene3DPalette.straw, roofThickness: 0.38, porch: false, extras: [.fence, .smoke, .bushes],
+        sky: Sky(Scene3DPalette.skyHistorical))
 
     static func of(_ genre: Genre) -> CabinTheme {
         switch genre {
-        case .mystery, .horror: .mystery
-        default: .romance
+        case .romance: .romance
+        case .romantasy: .romantasy
+        case .fantasy: .fantasy
+        case .mystery: .mystery
+        case .sciFi: .sciFi
+        case .literary: .literary
+        case .horror: .horror
+        case .historical: .historical
         }
     }
 }
 
 // MARK: - Scene
 
-/// Builds one cabin on its patch of meadow, lit for day or dusk. Sizes are in metres.
+/// Builds one cabin on its patch of meadow, lit for day or dusk. Sizes are in metres; the door faces +z.
 @MainActor
 enum CabinScene {
     static let cameraName = "camera"
-    static let lookAt = SCNVector3(0, 1.5, 0.8)
+    static let cameraAt = SCNVector3(4.6, 3.0, 11.2)
+    static let lookAt = SCNVector3(0, 1.9, 0)
 
     // Cabin footprint.
     static let width: Float = 6.0, depth: Float = 4.4
@@ -64,17 +121,21 @@ enum CabinScene {
     static let footing: Float = 0.45
     static var wallTop: Float { footing + Float(logRows) * rowStep }
     static let pitch: Float = 0.66 // about 38 degrees
+    static let stoneThickness: Float = 0.4
+    static let doorX: Float = -0.9
 
     static func make(theme: CabinTheme, dusk: Bool) -> SCNScene {
-        var rng = Lcg(seed: theme.overcast ? 13 : 7)
+        var rng = Lcg(seed: theme.seed)
         let scene = SCNScene()
         let root = scene.rootNode
 
-        environment(scene, theme: theme, dusk: dusk)
+        environment(scene, theme: theme, dusk: dusk, &rng)
         root.addChildNode(ground(theme))
         root.addChildNode(cabin(theme: theme, dusk: dusk, &rng))
         trees(root, theme: theme, &rng)
         path(root, &rng)
+        plants(root, theme: theme, &rng)
+        extras(root, theme: theme, dusk: dusk, &rng)
         lights(root, theme: theme, dusk: dusk)
         root.addChildNode(camera(theme: theme, dusk: dusk))
         return scene
@@ -82,15 +143,19 @@ enum CabinScene {
 
     // MARK: Materials
 
-    static func image(_ name: String) -> UIImage? {
-        let bundle = Bundle(for: TextureBundleMarker.self)
-        guard let path = bundle.path(forResource: name, ofType: "jpg") else { return nil }
-        return UIImage(contentsOfFile: path)
-    }
-
-    /// The colour map multiplied by `tint` (white leaves it as photographed). Cached: each set is tinted a few ways.
+    private static var images: [String: UIImage] = [:]
     private static var tinted: [String: UIImage] = [:]
 
+    static func image(_ name: String) -> UIImage? {
+        if let hit = images[name] { return hit }
+        let bundle = Bundle(for: TextureBundleMarker.self)
+        guard let path = bundle.path(forResource: name, ofType: "jpg"),
+              let image = UIImage(contentsOfFile: path) else { return nil }
+        images[name] = image
+        return image
+    }
+
+    /// The colour map multiplied by `tint` (white leaves it as photographed).
     static func colorMap(_ set: String, tint: UIColor) -> UIImage? {
         let key = "\(set)-\(tint.description)"
         if let hit = tinted[key] { return hit }
@@ -126,13 +191,13 @@ enum CabinScene {
         return m
     }
 
-    static func plain(_ color: UIColor, roughness: CGFloat = 0.9, emission: UIColor? = nil,
+    static func plain(_ color: UIColor, roughness: CGFloat = 0.9, metalness: CGFloat = 0, emission: UIColor? = nil,
                       emissionIntensity: CGFloat = 1) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
         m.diffuse.contents = color
         m.roughness.contents = roughness
-        m.metalness.contents = 0.0
+        m.metalness.contents = metalness
         if let emission {
             m.emission.contents = emission
             m.emission.intensity = emissionIntensity
@@ -150,18 +215,115 @@ enum CabinScene {
         return n
     }
 
+    static func box(_ w: Float, _ h: Float, _ l: Float, chamfer: Float = 0.01) -> SCNBox {
+        SCNBox(width: CGFloat(w), height: CGFloat(h), length: CGFloat(l), chamferRadius: CGFloat(chamfer))
+    }
+
     // MARK: Cabin
+
+    /// The z of the front wall's outer face, and the x of the side walls' outer faces.
+    static func faces(_ theme: CabinTheme) -> (front: Float, side: Float) {
+        theme.walls == .logs ? (depth / 2 + logRadius, width / 2 + logRadius)
+            : (depth / 2 + stoneThickness / 2, width / 2 + stoneThickness / 2)
+    }
+
+    static var ridgeY: Float { wallTop + (depth / 2) * tan(pitch) + 0.08 }
 
     static func cabin(theme: CabinTheme, dusk: Bool, _ rng: inout Lcg) -> SCNNode {
         let cabin = SCNNode()
-        let r = logRadius, s = rowStep, w = width, d = depth
-        let logs = textured("logs", repeats: (1, 3), tint: theme.logTint, rotate: true)
-        let ends = textured("logs", repeats: (0.4, 0.4), tint: theme.logTint)
+        let w = width, d = depth
         let stone = textured("stone", repeats: (4, 0.6))
+        let trim = textured("logs", repeats: (1, 3), tint: theme.walls == .logs ? theme.wallTint
+                            : Scene3DPalette.naturalWood.withBrightness(0.7), rotate: true)
 
         // Stone footing.
-        cabin.addChildNode(node(SCNBox(width: CGFloat(w + 0.5), height: CGFloat(footing), length: CGFloat(d + 0.5),
-                                       chamferRadius: 0.04), stone, at: SCNVector3(0, footing / 2, 0)))
+        cabin.addChildNode(node(box(w + 0.5, footing, d + 0.5, chamfer: 0.04), stone,
+                                at: SCNVector3(0, footing / 2, 0)))
+        switch theme.walls {
+        case .logs: logWalls(cabin, theme: theme, &rng)
+        case .stone: stoneWalls(cabin, theme: theme)
+        }
+
+        // Roof: two slabs meeting at a ridge along x. A sagging roof drops the front side a little.
+        let overhang: Float = 0.6
+        let run = d / 2 + overhang
+        let slope = run / cos(pitch)
+        let shingles = textured("shingles", repeats: ((w + 1.4) / 1.6, slope / 1.6), tint: theme.roofTint,
+                                roughness: 0.92)
+        let thick = theme.roofThickness
+        for side: Float in [1, -1] {
+            let sag = side > 0 ? theme.roofSag : 0
+            let p = pitch + sag
+            let slab = node(box(w + 1.4, thick, slope, chamfer: min(0.06, thick / 3)), shingles,
+                            at: SCNVector3(0, ridgeY - (run / 2) * tan(p) + thick / 2, side * run / 2),
+                            euler: SCNVector3(side * p, 0, sag * 0.6))
+            // Fascia boards along the eave.
+            slab.addChildNode(node(box(w + 1.45, thick + 0.1, 0.08), trim,
+                                   at: SCNVector3(0, -0.02, side * slope / 2)))
+            if side > 0 && theme.extras.contains(.roofHole) {
+                let hole = plain(Scene3DPalette.darkInterior, roughness: 1)
+                slab.addChildNode(node(box(1.5, thick + 0.02, 1.1), hole, at: SCNVector3(-1.3, 0.01, -0.2)))
+                let board = textured("logs", repeats: (1.5, 0.3), tint: theme.wallTint)
+                let broken: [(Float, Float)] = [(-1.7, 0.3), (-0.9, -0.5)]
+                for (x, yaw) in broken {
+                    slab.addChildNode(node(box(0.14, 0.05, 1.3), board, at: SCNVector3(x, thick / 2 + 0.04, -0.2),
+                                           euler: SCNVector3(0.1, yaw, 0.15)))
+                }
+            }
+            cabin.addChildNode(slab)
+        }
+        cabin.addChildNode(node(SCNCylinder(radius: CGFloat(0.09 + thick / 3), height: CGFloat(w + 1.5)), trim,
+                                at: SCNVector3(0, ridgeY + thick * 0.7, 0), euler: SCNVector3(0, 0, Float.pi / 2)))
+
+        // Chimney through the back slope.
+        if theme.extras.contains(.smoke) || theme.walls == .stone || theme.wear > 0 {
+            let chimneyTop = ridgeY + 1.0
+            cabin.addChildNode(node(box(0.9, chimneyTop, 0.9, chamfer: 0.03), textured("stone", repeats: (1, 3)),
+                                    at: SCNVector3(w / 2 - 1.1, chimneyTop / 2, -0.8)))
+            if theme.extras.contains(.smoke) {
+                let puff = SCNNode()
+                puff.position = SCNVector3(w / 2 - 1.1, chimneyTop + 0.1, -0.8)
+                puff.addParticleSystem(smoke(dusk: dusk))
+                cabin.addChildNode(puff)
+            }
+        }
+
+        let front = faces(theme).front
+        if theme.porch {
+            porch(cabin, theme: theme, front: front, shingles: shingles, stone: stone)
+        } else {
+            // A small door hood and a stone step instead of a porch.
+            cabin.addChildNode(node(box(1.7, 0.12, 0.8), shingles, at: SCNVector3(doorX, footing + 2.35, front + 0.35),
+                                    euler: SCNVector3(0.35, 0, 0)))
+            cabin.addChildNode(node(box(1.5, 0.2, 0.6, chamfer: 0.03), stone, at: SCNVector3(doorX, 0.1, front + 0.35)))
+        }
+
+        // Door: dark planks; ajar onto blackness when abandoned.
+        let doorFace = front + 0.02
+        cabin.addChildNode(node(box(1.1, 2.05, 0.04, chamfer: 0), plain(Scene3DPalette.darkInterior),
+                                at: SCNVector3(doorX, footing + 1.03, doorFace)))
+        let hinge = SCNNode()
+        hinge.position = SCNVector3(doorX - 0.52, footing + 1.03, doorFace + 0.05)
+        let swing: Float = theme.doorAjar ? -0.55 : 0
+        hinge.eulerAngles = SCNVector3(0, swing, 0)
+        hinge.addChildNode(node(box(1.0, 2.0, 0.08),
+                                textured("logs", repeats: (0.6, 1.4), tint: theme.wallTint.withBrightness(0.6),
+                                         rotate: true), at: SCNVector3(0.5, 0, 0)))
+        cabin.addChildNode(hinge)
+
+        // A window beside the door and one on the gable end.
+        let side = faces(theme).side
+        let windows: [(Float, Float, Float)] = [(1.4, doorFace, 0), (side + 0.02, 0.2, Float.pi / 2)]
+        for (x, z, yaw) in windows {
+            cabin.addChildNode(window(theme: theme, dusk: dusk, at: SCNVector3(x, footing + 1.35, z), yaw: yaw, &rng))
+        }
+        return cabin
+    }
+
+    static func logWalls(_ cabin: SCNNode, theme: CabinTheme, _ rng: inout Lcg) {
+        let r = logRadius, s = rowStep, w = width, d = depth
+        let logs = textured("logs", repeats: (1, 3), tint: theme.wallTint, rotate: true)
+        let ends = textured("logs", repeats: (0.4, 0.4), tint: theme.wallTint.withBrightness(0.85))
 
         func log(length: Float, at p: SCNVector3, alongX: Bool) {
             let cyl = SCNCylinder(radius: CGFloat(r * (0.94 + 0.12 * rng.unit())), height: CGFloat(length))
@@ -175,7 +337,7 @@ enum CabinScene {
             cabin.addChildNode(n)
         }
 
-        // Walls: front and back logs run along x, side logs along z, half a row apart so the corners interlock.
+        // Front and back logs run along x, side logs along z, half a row apart so the corners interlock.
         for i in 0..<logRows {
             let y = footing + r + Float(i) * s
             log(length: w + 0.8, at: SCNVector3(0, y, d / 2), alongX: true)
@@ -193,117 +355,100 @@ enum CabinScene {
             log(length: half * 2, at: SCNVector3(-w / 2, y, 0), alongX: false)
             k += 1
         }
+    }
 
-        // Roof: two shingled slabs meeting at a ridge along x. A sagging roof drops one side a little.
-        let overhang: Float = 0.6
-        let run = d / 2 + overhang
-        let ridgeY = wallTop + (d / 2) * tan(pitch) + 0.08
-        let slope = run / cos(pitch)
-        let shingles = textured("shingles", repeats: ((w + 1.4) / 1.6, slope / 1.6), tint: theme.roofTint,
-                                roughness: 0.92)
-        for side: Float in [1, -1] {
-            let sag = side > 0 ? theme.roofSag : 0
-            let p = pitch + sag
-            let slab = SCNBox(width: CGFloat(w + 1.4), height: 0.14, length: CGFloat(slope), chamferRadius: 0.02)
-            let n = node(slab, shingles, at: SCNVector3(0, ridgeY - (run / 2) * tan(p) + 0.07, side * run / 2),
-                         euler: SCNVector3(side * p, 0, sag * 0.6))
-            cabin.addChildNode(n)
+    static func stoneWalls(_ cabin: SCNNode, theme: CabinTheme) {
+        let t = stoneThickness, w = width, d = depth
+        let height = wallTop - footing
+        let y = footing + height / 2
+        let wall = textured("stone", repeats: (3, 1.2), tint: theme.wallTint)
+        let end = textured("stone", repeats: (2.2, 1.2), tint: theme.wallTint)
+        cabin.addChildNode(node(box(w + t, height, t), wall, at: SCNVector3(0, y, d / 2)))
+        cabin.addChildNode(node(box(w + t, height, t), wall, at: SCNVector3(0, y, -d / 2)))
+        cabin.addChildNode(node(box(t, height, d), end, at: SCNVector3(w / 2, y, 0)))
+        cabin.addChildNode(node(box(t, height, d), end, at: SCNVector3(-w / 2, y, 0)))
+        // Gable triangles, extruded through the wall's thickness.
+        let rise = (d / 2) * tan(pitch)
+        for x in [w / 2, -w / 2] {
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: CGFloat(-(d + t) / 2), y: 0))
+            path.addLine(to: CGPoint(x: CGFloat((d + t) / 2), y: 0))
+            path.addLine(to: CGPoint(x: 0, y: CGFloat(rise + 0.1)))
+            path.close()
+            let shape = SCNShape(path: path, extrusionDepth: CGFloat(t))
+            cabin.addChildNode(node(shape, textured("stone", repeats: (1.6, 0.8), tint: theme.wallTint),
+                                    at: SCNVector3(x, wallTop, 0), euler: SCNVector3(0, Float.pi / 2, 0)))
         }
-        cabin.addChildNode(node(SCNCylinder(radius: 0.11, height: CGFloat(w + 1.5)), logs,
-                                at: SCNVector3(0, ridgeY + 0.1, 0), euler: SCNVector3(0, 0, Float.pi / 2)))
+        // Timber lintel over the door.
+        cabin.addChildNode(node(box(1.5, 0.18, t + 0.06),
+                                textured("logs", repeats: (1, 0.3), tint: Scene3DPalette.naturalWood.withBrightness(0.7)),
+                                at: SCNVector3(doorX, footing + 2.15, d / 2)))
+    }
 
-        // Chimney through the back slope.
-        let chimneyTop = ridgeY + 1.0
-        let chimney = node(SCNBox(width: 0.9, height: CGFloat(chimneyTop), length: 0.9, chamferRadius: 0.03),
-                           textured("stone", repeats: (1, 3)), at: SCNVector3(w / 2 - 1.1, chimneyTop / 2, -0.8))
-        cabin.addChildNode(chimney)
-        if theme.chimneySmoke {
-            let puff = SCNNode()
-            puff.position = SCNVector3(w / 2 - 1.1, chimneyTop + 0.1, -0.8)
-            puff.addParticleSystem(smoke(dusk: dusk))
-            cabin.addChildNode(puff)
-        }
-
-        // Porch deck, posts and steps.
-        let front = d / 2 + r
-        let deck = textured("logs", repeats: (3, 1), tint: theme.logTint)
-        cabin.addChildNode(node(SCNBox(width: CGFloat(w), height: 0.12, length: 1.6, chamferRadius: 0.01), deck,
+    static func porch(_ cabin: SCNNode, theme: CabinTheme, front: Float, shingles: SCNMaterial, stone: SCNMaterial) {
+        let w = width
+        let wood = theme.walls == .logs ? theme.wallTint : Scene3DPalette.naturalWood
+        let logs = textured("logs", repeats: (1, 3), tint: wood, rotate: true)
+        cabin.addChildNode(node(box(w, 0.12, 1.6), textured("logs", repeats: (3, 1), tint: wood),
                                 at: SCNVector3(0, footing - 0.04, front + 0.8)))
         for (i, x) in [-w / 2 + 0.25, w / 2 - 0.25].enumerated() {
             let leaning = theme.wear > 0 && i == 1
-            let lean: (Float, Float) = leaning ? (0.12, -0.1) : (0, 0)
+            let lean: (Float, Float) = leaning ? (theme.wear * 2.4, -theme.wear * 2) : (0, 0)
             cabin.addChildNode(node(SCNCylinder(radius: 0.09, height: 2.2), logs,
                                     at: SCNVector3(x, footing + 1.1, front + 1.45),
                                     euler: SCNVector3(lean.0, 0, lean.1)))
         }
-        cabin.addChildNode(node(SCNBox(width: CGFloat(w + 0.3), height: 0.1, length: 1.9, chamferRadius: 0.01),
-                                shingles, at: SCNVector3(0, footing + 2.38, front + 0.85),
+        cabin.addChildNode(node(box(w + 0.3, 0.1, 1.9), shingles, at: SCNVector3(0, footing + 2.38, front + 0.85),
                                 euler: SCNVector3(0.22 + theme.roofSag, 0, 0)))
         for step in 0..<2 {
-            cabin.addChildNode(node(SCNBox(width: 1.4, height: 0.16, length: 0.4, chamferRadius: 0.02), stone,
-                                    at: SCNVector3(-0.9, 0.08 + Float(step) * 0.16, front + 1.8 - Float(step) * 0.3)))
+            cabin.addChildNode(node(box(1.4, 0.16, 0.4, chamfer: 0.02), stone,
+                                    at: SCNVector3(doorX, 0.08 + Float(step) * 0.16, front + 1.8 - Float(step) * 0.3)))
         }
-
-        // Door: dark planks; ajar onto blackness when abandoned.
-        let doorFace = front + 0.02
-        cabin.addChildNode(node(SCNBox(width: 1.1, height: 2.05, length: 0.04, chamferRadius: 0),
-                                plain(Scene3DPalette.darkInterior), at: SCNVector3(-0.9, footing + 1.03, doorFace)))
-        let hinge = SCNNode()
-        hinge.position = SCNVector3(-1.42, footing + 1.03, doorFace + 0.05)
-        let swing: Float = theme.doorAjar ? -0.55 : 0
-        hinge.eulerAngles = SCNVector3(0, swing, 0)
-        let door = node(SCNBox(width: 1.0, height: 2.0, length: 0.08, chamferRadius: 0.01),
-                        textured("logs", repeats: (0.6, 1.4), tint: theme.logTint.withBrightness(0.6), rotate: true),
-                        at: SCNVector3(0.5, 0, 0))
-        hinge.addChildNode(door)
-        cabin.addChildNode(hinge)
-
-        // Windows either side of the door's wall, and one on the gable end.
-        for (x, z, yaw) in [(Float(1.4), doorFace, Float(0)), (w / 2 + r + 0.02, Float(0.2), Float.pi / 2)] {
-            cabin.addChildNode(window(theme: theme, dusk: dusk, at: SCNVector3(x, footing + 1.35, z), yaw: yaw, &rng))
-        }
-        return cabin
     }
 
     static func window(theme: CabinTheme, dusk: Bool, at p: SCNVector3, yaw: Float, _ rng: inout Lcg) -> SCNNode {
         let n = SCNNode()
         n.position = p
         n.eulerAngles = SCNVector3(0, yaw, 0)
-        let frame = textured("logs", repeats: (0.5, 0.5), tint: theme.logTint.withBrightness(0.75))
-        n.addChildNode(node(SCNBox(width: 1.15, height: 1.05, length: 0.08, chamferRadius: 0.01), frame,
-                            at: SCNVector3(0, 0, 0)))
-        let lit = theme.windows == .lit && dusk
-        let glass = theme.windows == .boarded ? plain(Scene3DPalette.darkInterior, roughness: 0.4)
-            : lit ? plain(Scene3DPalette.lamp, roughness: 0.3, emission: Scene3DPalette.lamp, emissionIntensity: 2.2)
-            : plain(Scene3DPalette.glassDay, roughness: 0.08)
-        n.addChildNode(node(SCNBox(width: 0.92, height: 0.82, length: 0.03, chamferRadius: 0), glass,
-                            at: SCNVector3(0, 0, 0.04)))
-        // Muntins.
-        n.addChildNode(node(SCNBox(width: 0.05, height: 0.82, length: 0.05, chamferRadius: 0), frame, at: SCNVector3(0, 0, 0.06)))
-        n.addChildNode(node(SCNBox(width: 0.92, height: 0.05, length: 0.05, chamferRadius: 0), frame, at: SCNVector3(0, 0, 0.06)))
-
+        let frameTint = theme.walls == .logs ? theme.wallTint : Scene3DPalette.naturalWood
+        let frame = textured("logs", repeats: (0.5, 0.5), tint: frameTint.withBrightness(0.75))
+        n.addChildNode(node(box(1.15, 1.05, 0.08), frame, at: SCNVector3Zero))
+        let glass: SCNMaterial
         switch theme.windows {
-        case .boarded:
-            let board = textured("logs", repeats: (1.5, 0.3), tint: theme.logTint.withBrightness(0.85))
-            for (y, tilt) in [(Float(0.25), Float(0.12)), (Float(-0.05), Float(-0.18)), (Float(-0.3), Float(0.06))] {
-                n.addChildNode(node(SCNBox(width: 1.35, height: 0.16, length: 0.04, chamferRadius: 0.005), board,
-                                    at: SCNVector3(0, y, 0.1), euler: SCNVector3(0, 0, tilt + (rng.unit() - 0.5) * 0.08)))
-            }
+        case .boarded: glass = plain(Scene3DPalette.darkInterior, roughness: 0.4)
+        case .boardedGlowing:
+            glass = plain(Scene3DPalette.darkInterior, roughness: 0.4, emission: theme.windowGlow,
+                          emissionIntensity: dusk ? 1.4 : 0.5)
         case .lit:
-            if theme.flowerBoxes {
-                let box = textured("logs", repeats: (1.2, 0.3), tint: theme.logTint.withBrightness(0.7))
-                n.addChildNode(node(SCNBox(width: 1.2, height: 0.22, length: 0.3, chamferRadius: 0.02), box,
-                                    at: SCNVector3(0, -0.66, 0.18)))
-                for i in 0..<16 {
-                    let petal = plain(Scene3DPalette.petals[i % Scene3DPalette.petals.count], roughness: 0.7)
-                    n.addChildNode(node(SCNSphere(radius: CGFloat(0.06 + 0.03 * rng.unit())), petal,
-                                        at: SCNVector3(-0.5 + Float(i) / 15, -0.5 + 0.08 * rng.unit(),
-                                                       0.12 + 0.12 * rng.unit())))
-                }
+            glass = dusk ? plain(theme.windowGlow, roughness: 0.3, emission: theme.windowGlow, emissionIntensity: 1.1)
+                : plain(Scene3DPalette.glassDay, roughness: 0.08)
+        }
+        n.addChildNode(node(box(0.92, 0.82, 0.03, chamfer: 0), glass, at: SCNVector3(0, 0, 0.04)))
+        n.addChildNode(node(box(0.05, 0.82, 0.05, chamfer: 0), frame, at: SCNVector3(0, 0, 0.06)))
+        n.addChildNode(node(box(0.92, 0.05, 0.05, chamfer: 0), frame, at: SCNVector3(0, 0, 0.06)))
+
+        if theme.windows != .lit {
+            let board = textured("logs", repeats: (1.5, 0.3), tint: theme.wallTint.withBrightness(0.85))
+            let boards: [(Float, Float)] = [(0.25, 0.12), (-0.05, -0.18), (-0.3, 0.06)]
+            for (y, tilt) in boards {
+                n.addChildNode(node(box(1.35, 0.16, 0.04, chamfer: 0.005), board, at: SCNVector3(0, y, 0.1),
+                                    euler: SCNVector3(0, 0, tilt + (rng.unit() - 0.5) * 0.08)))
+            }
+        } else if theme.extras.contains(.flowerBoxes) {
+            n.addChildNode(node(box(1.2, 0.22, 0.3, chamfer: 0.02),
+                                textured("logs", repeats: (1.2, 0.3), tint: frameTint.withBrightness(0.7)),
+                                at: SCNVector3(0, -0.66, 0.18)))
+            for i in 0..<16 {
+                let petal = plain(Scene3DPalette.petals[i % Scene3DPalette.petals.count], roughness: 0.7)
+                n.addChildNode(node(SCNSphere(radius: CGFloat(0.06 + 0.03 * rng.unit())), petal,
+                                    at: SCNVector3(-0.5 + Float(i) / 15, -0.5 + 0.08 * rng.unit(),
+                                                   0.12 + 0.12 * rng.unit())))
             }
         }
         return n
     }
+
+    // MARK: Particles
 
     static func smoke(dusk: Bool) -> SCNParticleSystem {
         let ps = SCNParticleSystem()
@@ -324,15 +469,37 @@ enum CabinScene {
         grow.toValue = 1.4
         ps.propertyControllers = [
             .size: SCNParticlePropertyController(animation: grow),
-            .opacity: SCNParticlePropertyController(animation: {
-                let fade = CAKeyframeAnimation()
-                fade.values = [0.0, 1.0, 0.0]
-                fade.keyTimes = [0, 0.2, 1]
-                return fade
-            }()),
+            .opacity: SCNParticlePropertyController(animation: fadeInOut()),
         ]
         ps.warmupDuration = 4
         return ps
+    }
+
+    static func fireflies(dusk: Bool) -> SCNParticleSystem {
+        let ps = SCNParticleSystem()
+        ps.particleImage = softDot()
+        ps.emitterShape = SCNBox(width: 14, height: 2.4, length: 9, chamferRadius: 0)
+        ps.birthLocation = .volume
+        ps.birthRate = 7
+        ps.particleLifeSpan = 6
+        ps.particleLifeSpanVariation = 2
+        ps.particleSize = 0.07
+        ps.particleVelocity = 0.15
+        ps.particleVelocityVariation = 0.1
+        ps.spreadingAngle = 180
+        ps.particleColor = Scene3DPalette.firefly.withAlphaComponent(dusk ? 1 : 0.35)
+        ps.blendMode = .additive
+        ps.isLightingEnabled = false
+        ps.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fadeInOut())]
+        ps.warmupDuration = 6
+        return ps
+    }
+
+    static func fadeInOut() -> CAKeyframeAnimation {
+        let fade = CAKeyframeAnimation()
+        fade.values = [0.0, 1.0, 1.0, 0.0]
+        fade.keyTimes = [0, 0.2, 0.7, 1]
+        return fade
     }
 
     static func softDot() -> UIImage {
@@ -347,65 +514,133 @@ enum CabinScene {
     // MARK: Surroundings
 
     static func ground(_ theme: CabinTheme) -> SCNNode {
-        let plane = SCNPlane(width: 90, height: 90)
-        let n = node(plane, textured("grass", repeats: (36, 36), tint: theme.grassTint, roughness: 0.95),
+        let n = node(SCNPlane(width: 90, height: 90),
+                     textured("grass", repeats: (36, 36), tint: theme.grassTint, roughness: 0.95),
                      at: SCNVector3Zero, euler: SCNVector3(-Float.pi / 2, 0, 0))
         n.castsShadow = false
         return n
     }
 
+    /// Stepping stones from the door toward the viewer.
     static func path(_ root: SCNNode, _ rng: inout Lcg) {
         let stone = textured("stone", repeats: (0.6, 0.6))
-        var z: Float = depth / 2 + 2.6
-        var x: Float = -0.9
-        while z < 12 {
-            let flag = SCNCylinder(radius: CGFloat(0.28 + 0.08 * rng.unit()), height: 0.06)
+        let startX = doorX, startZ = depth / 2 + 2.4
+        let endX: Float = 3.6, endZ: Float = 10.2
+        let count = 11
+        for i in 0..<count {
+            let t = Float(i) / Float(count - 1)
+            let flag = SCNCylinder(radius: CGFloat(0.27 + 0.08 * rng.unit()), height: 0.06)
             flag.radialSegmentCount = 9
-            root.addChildNode(node(flag, stone, at: SCNVector3(x, 0.02, z),
-                                   euler: SCNVector3(0, rng.unit() * 3, 0)))
-            z += 0.75 + 0.15 * rng.unit()
-            x += (rng.unit() - 0.4) * 0.35
+            let x = startX + (endX - startX) * t + (rng.unit() - 0.5) * 0.3
+            let z = startZ + (endZ - startZ) * t
+            root.addChildNode(node(flag, stone, at: SCNVector3(x, 0.02, z), euler: SCNVector3(0, rng.unit() * 3, 0)))
         }
     }
 
+    static let treeSpots: [(Float, Float, Float)] = [
+        (-7, -5, 1.2), (-4.5, -8, 1.5), (-1, -9.5, 1.3), (3, -8.5, 1.6), (6.5, -6, 1.3), (9, -2, 1.1), (-9, 0, 1.4),
+        (-10, -9, 1.7), (8.5, -11, 1.8), (12, -6, 1.5), (-6.5, 4, 1.0),
+    ]
+
     static func trees(_ root: SCNNode, theme: CabinTheme, _ rng: inout Lcg) {
         let bark = textured("logs", repeats: (1, 2), tint: Scene3DPalette.deadWood, rotate: true)
-        let needles = plain(theme.overcast ? Scene3DPalette.pineNeedles.withBrightness(0.7) : Scene3DPalette.pineNeedles,
-                            roughness: 0.95)
-        let spots: [(Float, Float, Float)] = [(-7, -5, 1.2), (-4.5, -8, 1.5), (-1, -9.5, 1.3), (3, -8.5, 1.6),
-                                              (6.5, -6, 1.3), (9, -2, 1.1), (-9, 0, 1.4), (-10, -9, 1.7),
-                                              (8.5, -11, 1.8), (12, -6, 1.5)]
-        for (x, z, scale) in spots {
-            let tree = SCNNode()
+        for (x, z, scale) in treeSpots {
+            let tree: SCNNode
+            switch theme.trees {
+            case .pine:
+                let shade = 0.8 + 0.4 * CGFloat(rng.unit())
+                let base = theme.overcast ? Scene3DPalette.pineNeedles.withBrightness(0.7) : Scene3DPalette.pineNeedles
+                tree = pine(plain(base.withBrightness(shade), roughness: 0.95), bark: bark, &rng)
+            case .birch: tree = birch(&rng)
+            case .dead: tree = deadTree(&rng)
+            }
             tree.position = SCNVector3(x + rng.unit(), 0, z + rng.unit())
             tree.scale = SCNVector3(scale, scale * (0.9 + 0.3 * rng.unit()), scale)
-            tree.addChildNode(node(SCNCylinder(radius: 0.14, height: 1.2), bark, at: SCNVector3(0, 0.6, 0)))
-            let tiers: [(CGFloat, CGFloat)] = [(1.3, 2.0), (1.0, 1.7), (0.7, 1.4), (0.4, 1.1)]
-            for (i, (radius, height)) in tiers.enumerated() {
-                tree.addChildNode(node(SCNCone(topRadius: 0, bottomRadius: radius, height: height), needles,
-                                       at: SCNVector3(0, 1.2 + Float(i) * 0.75 + Float(height) / 2 - 0.2, 0)))
-            }
+            tree.eulerAngles = SCNVector3(0, rng.unit() * 6.28, 0)
             root.addChildNode(tree)
         }
-        if theme.deadTree {
-            let dead = SCNNode()
+        if theme.extras.contains(.deadTree) && theme.trees != .dead {
+            let dead = deadTree(&rng)
             dead.position = SCNVector3(-4.6, 0, 2.2)
-            let grey = textured("logs", repeats: (1, 2), tint: Scene3DPalette.deadWood, rotate: true)
-            dead.addChildNode(node(SCNCone(topRadius: 0.06, bottomRadius: 0.22, height: 5.2), grey,
-                                   at: SCNVector3(0, 2.6, 0), euler: SCNVector3(0.05, 0, 0.08)))
-            let branches: [(Float, Float, Float, Float)] = [(2.4, 0.3, 0.9, 1.8), (3.2, 2.4, 0.8, 1.5),
-                                                           (3.9, 4.1, 1.0, 1.2), (4.4, 1.2, 0.7, 0.9)]
-            for (y, yaw, tilt, length) in branches {
-                let branch = SCNNode()
-                branch.position = SCNVector3(0, y, 0)
-                branch.eulerAngles = SCNVector3(0, yaw, tilt)
-                branch.addChildNode(node(SCNCone(topRadius: 0.02, bottomRadius: 0.07, height: CGFloat(length)), grey,
-                                         at: SCNVector3(0, length / 2, 0)))
-                dead.addChildNode(branch)
-            }
             root.addChildNode(dead)
         }
-        // A few boulders.
+    }
+
+    /// A pine of seven irregular tiers; the low facet count and random turns keep the tiers from matching.
+    static func pine(_ needles: SCNMaterial, bark: SCNMaterial, _ rng: inout Lcg) -> SCNNode {
+        let tree = SCNNode()
+        tree.addChildNode(node(SCNCylinder(radius: 0.16, height: 1.6), bark, at: SCNVector3(0, 0.8, 0)))
+        let tiers = 7
+        for i in 0..<tiers {
+            let t = Float(i) / Float(tiers - 1)
+            let height = 0.9 + 0.35 * (1 - t)
+            let cone = SCNCone(topRadius: 0, bottomRadius: CGFloat(1.5 * (1 - t) + 0.25 + 0.15 * rng.unit()),
+                               height: CGFloat(height))
+            cone.radialSegmentCount = 9
+            tree.addChildNode(node(cone, needles,
+                                   at: SCNVector3((rng.unit() - 0.5) * 0.15, 1.2 + t * 3.5 + height / 2,
+                                                  (rng.unit() - 0.5) * 0.15),
+                                   euler: SCNVector3((rng.unit() - 0.5) * 0.12, rng.unit() * 6.28,
+                                                     (rng.unit() - 0.5) * 0.12)))
+        }
+        return tree.flattenedClone()
+    }
+
+    static func birch(_ rng: inout Lcg) -> SCNNode {
+        let tree = SCNNode()
+        let bark = plain(Scene3DPalette.birchBark, roughness: 0.8)
+        let lean = (rng.unit() - 0.5) * 0.12
+        tree.addChildNode(node(SCNCylinder(radius: 0.13, height: 5), bark, at: SCNVector3(0, 2.5, 0),
+                               euler: SCNVector3(0, 0, lean)))
+        let leaves = plain(Scene3DPalette.birchLeaves.withBrightness(0.85 + 0.3 * CGFloat(rng.unit())), roughness: 0.9)
+        for _ in 0..<6 {
+            let ball = SCNSphere(radius: CGFloat(0.7 + 0.4 * rng.unit()))
+            ball.segmentCount = 10
+            let n = node(ball, leaves, at: SCNVector3((rng.unit() - 0.5) * 1.6 - lean * 4, 4 + rng.unit() * 1.8,
+                                                      (rng.unit() - 0.5) * 1.6))
+            n.scale = SCNVector3(1, 0.8, 1)
+            tree.addChildNode(n)
+        }
+        return tree.flattenedClone()
+    }
+
+    static func deadTree(_ rng: inout Lcg) -> SCNNode {
+        let dead = SCNNode()
+        let grey = textured("logs", repeats: (1, 2), tint: Scene3DPalette.deadWood, rotate: true)
+        dead.addChildNode(node(SCNCone(topRadius: 0.06, bottomRadius: 0.22, height: 5.2), grey,
+                               at: SCNVector3(0, 2.6, 0), euler: SCNVector3(0.05, 0, 0.08)))
+        for i in 0..<5 {
+            let branch = SCNNode()
+            branch.position = SCNVector3(0, 2.2 + Float(i) * 0.55, 0)
+            branch.eulerAngles = SCNVector3(0, Float(i) * 2.3 + rng.unit(), 0.7 + rng.unit() * 0.4)
+            let length = 1.8 - Float(i) * 0.22
+            branch.addChildNode(node(SCNCone(topRadius: 0.02, bottomRadius: 0.07, height: CGFloat(length)), grey,
+                                     at: SCNVector3(0, length / 2, 0)))
+            dead.addChildNode(branch)
+        }
+        return dead.flattenedClone()
+    }
+
+    /// Grass tufts in the foreground, boulders, and bushes along the cabin.
+    static func plants(_ root: SCNNode, theme: CabinTheme, _ rng: inout Lcg) {
+        let tufts = SCNNode()
+        let blade = plain(theme.blade, roughness: 0.9)
+        for _ in 0..<46 {
+            let cx = -5 + rng.unit() * 14, cz = 3.5 + rng.unit() * 7.5
+            for _ in 0..<6 {
+                let h = 0.3 + rng.unit() * 0.35
+                let cone = SCNCone(topRadius: 0, bottomRadius: 0.035, height: CGFloat(h))
+                cone.radialSegmentCount = 4
+                tufts.addChildNode(node(cone, blade,
+                                        at: SCNVector3(cx + (rng.unit() - 0.5) * 0.25, h / 2,
+                                                       cz + (rng.unit() - 0.5) * 0.25),
+                                        euler: SCNVector3((rng.unit() - 0.5) * 0.6, 0, (rng.unit() - 0.5) * 0.6)))
+            }
+        }
+        let flat = tufts.flattenedClone()
+        flat.castsShadow = false
+        root.addChildNode(flat)
+
         let rock = textured("stone", repeats: (1, 1))
         let boulders: [(Float, Float, Float)] = [(4.8, 3.4, 0.55), (-3.2, 5.6, 0.4), (5.6, -1.6, 0.7)]
         for (x, z, size) in boulders {
@@ -413,16 +648,161 @@ enum CabinScene {
             boulder.scale = SCNVector3(1.3, 0.7, 1)
             root.addChildNode(boulder)
         }
+
+        guard theme.extras.contains(.bushes) else { return }
+        let leaf = plain(Scene3DPalette.bush, roughness: 0.95)
+        let front = faces(theme).front
+        let spots: [(Float, Float)] = theme.porch ? [(-3.4, front + 0.4), (3.4, front + 0.5), (3.6, -0.5)]
+            : [(0.6, front + 0.4), (2.6, front + 0.4), (-2.6, front + 0.4), (3.6, -0.5)]
+        for (x, z) in spots {
+            for _ in 0..<3 {
+                let ball = SCNSphere(radius: CGFloat(0.35 + 0.2 * rng.unit()))
+                ball.segmentCount = 10
+                let n = node(ball, leaf, at: SCNVector3(x + (rng.unit() - 0.5) * 0.7, 0.3, z + (rng.unit() - 0.5) * 0.4))
+                n.scale = SCNVector3(1, 0.75, 1)
+                root.addChildNode(n)
+            }
+        }
+    }
+
+    // MARK: Genre extras
+
+    static func extras(_ root: SCNNode, theme: CabinTheme, dusk: Bool, _ rng: inout Lcg) {
+        let front = faces(theme).front
+        let e = theme.extras
+
+        if e.contains(.fairyLights) {
+            // A sagging string of bulbs along the porch eave.
+            let bulb = plain(Scene3DPalette.fairyBulb, roughness: 0.3, emission: Scene3DPalette.fairyBulb,
+                             emissionIntensity: dusk ? 2.0 : 0.6)
+            let span = width - 0.5
+            for i in 0..<19 {
+                let t = Float(i) / 18
+                let x = -span / 2 + span * t
+                let sag = 0.22 * (1 - (2 * t - 1) * (2 * t - 1))
+                root.addChildNode(node(SCNSphere(radius: 0.05), bulb,
+                                       at: SCNVector3(x, footing + 2.1 - sag, front + 1.72)))
+            }
+        }
+        if e.contains(.fireflies) {
+            let swarm = SCNNode()
+            swarm.position = SCNVector3(1, 1.4, 3.5)
+            swarm.addParticleSystem(fireflies(dusk: dusk))
+            root.addChildNode(swarm)
+        }
+        if e.contains(.mushrooms) {
+            let cap = plain(Scene3DPalette.mushroomCap, roughness: 0.6)
+            let stem = plain(Scene3DPalette.mushroomStem, roughness: 0.8)
+            for i in 0..<8 {
+                let a = Float(i) / 8 * 6.28 + rng.unit() * 0.4
+                let x = -3.6 + cos(a) * 1.0, z = 4.6 + sin(a) * 0.8
+                let h = 0.16 + rng.unit() * 0.1
+                root.addChildNode(node(SCNCylinder(radius: 0.045, height: CGFloat(h)), stem,
+                                       at: SCNVector3(x, h / 2, z)))
+                let top = node(SCNSphere(radius: CGFloat(0.1 + rng.unit() * 0.06)), cap, at: SCNVector3(x, h, z))
+                top.scale = SCNVector3(1, 0.55, 1)
+                root.addChildNode(top)
+            }
+        }
+        if e.contains(.tower) { tower(root, theme: theme, dusk: dusk) }
+        if e.contains(.observatory) { observatory(root, theme: theme, dusk: dusk) }
+        if e.contains(.dish) {
+            let metal = plain(Scene3DPalette.metal, roughness: 0.35, metalness: 0.8)
+            root.addChildNode(node(SCNCylinder(radius: 0.04, height: 0.9), metal,
+                                   at: SCNVector3(-1.6, ridgeY + 0.5, 0)))
+            root.addChildNode(node(SCNCone(topRadius: 0.75, bottomRadius: 0.08, height: 0.35), metal,
+                                   at: SCNVector3(-1.6, ridgeY + 1.05, 0.1), euler: SCNVector3(0.7, 0.6, 0)))
+        }
+        if e.contains(.bench) {
+            let wood = textured("logs", repeats: (1.2, 0.3), tint: Scene3DPalette.naturalWood.withBrightness(0.8))
+            let z = front + 0.4
+            root.addChildNode(node(box(1.4, 0.08, 0.42), wood, at: SCNVector3(1.45, footing + 0.48, z)))
+            for x: Float in [0.85, 2.05] {
+                root.addChildNode(node(box(0.08, 0.44, 0.38), wood, at: SCNVector3(x, footing + 0.24, z)))
+            }
+            for (i, spine) in Scene3DPalette.bookSpines.prefix(3).enumerated() {
+                root.addChildNode(node(box(0.32, 0.06, 0.24), plain(spine, roughness: 0.7),
+                                       at: SCNVector3(1.0, footing + 0.55 + Float(i) * 0.06, z),
+                                       euler: SCNVector3(0, (rng.unit() - 0.5) * 0.5, 0)))
+            }
+        }
+        if e.contains(.fence) {
+            let rail = textured("logs", repeats: (2, 0.4), tint: Scene3DPalette.deadWood.withBrightness(1.3))
+            let z: Float = 6.6
+            let runs: [(Float, Float)] = [(-9, -0.4), (1.6, 10)]
+            for (from, to) in runs {
+                var x = from
+                while x <= to {
+                    root.addChildNode(node(box(0.14, 1.1, 0.14), rail,
+                                           at: SCNVector3(x, 0.55, z + (rng.unit() - 0.5) * 0.1),
+                                           euler: SCNVector3(0, 0, (rng.unit() - 0.5) * 0.06)))
+                    x += 2.2
+                }
+                for y: Float in [0.45, 0.9] {
+                    root.addChildNode(node(box(to - from, 0.08, 0.1), rail, at: SCNVector3((from + to) / 2, y, z)))
+                }
+            }
+        }
+    }
+
+    /// A round stone tower behind the cabin's left end, with a slate cone roof and a marigold banner.
+    static func tower(_ root: SCNNode, theme: CabinTheme, dusk: Bool) {
+        let cx: Float = -width / 2 - 0.4, cz: Float = -1.4, radius: Float = 1.25, height: Float = 7.2
+        let stone = textured("stone", repeats: (3, 3), tint: Scene3DPalette.oldStone.withBrightness(0.9))
+        let body = SCNCylinder(radius: CGFloat(radius), height: CGFloat(height))
+        body.radialSegmentCount = 24
+        root.addChildNode(node(body, stone, at: SCNVector3(cx, height / 2, cz)))
+        let roof = SCNCone(topRadius: 0, bottomRadius: CGFloat(radius + 0.35), height: 2.8)
+        roof.radialSegmentCount = 24
+        root.addChildNode(node(roof, textured("shingles", repeats: (3, 1.5), tint: theme.roofTint),
+                               at: SCNVector3(cx, height + 1.4, cz)))
+        root.addChildNode(node(SCNCylinder(radius: 0.03, height: 1.3),
+                               plain(Scene3DPalette.deadWood, roughness: 0.6), at: SCNVector3(cx, height + 3.3, cz)))
+        let flag = SCNPlane(width: 0.9, height: 0.45)
+        let cloth = plain(Scene3DPalette.banner, roughness: 0.8)
+        cloth.isDoubleSided = true
+        root.addChildNode(node(flag, cloth, at: SCNVector3(cx + 0.45, height + 3.7, cz), euler: SCNVector3(0, -0.5, 0)))
+        // An arrow-slit window facing the viewer, lit at dusk.
+        let a: Float = 0.75
+        let slit = dusk ? plain(theme.windowGlow, roughness: 0.3, emission: theme.windowGlow, emissionIntensity: 1.2)
+            : plain(Scene3DPalette.darkInterior)
+        root.addChildNode(node(box(0.35, 0.9, 0.1), slit,
+                               at: SCNVector3(cx + sin(a) * radius, height - 2, cz + cos(a) * radius),
+                               euler: SCNVector3(0, a, 0)))
+    }
+
+    /// A domed observatory beside the cabin's right end, with a slit band and a glowing ring.
+    static func observatory(_ root: SCNNode, theme: CabinTheme, dusk: Bool) {
+        let cx: Float = width / 2 + 1.7, cz: Float = -1.6, radius: Float = 1.6, drum: Float = 2.4
+        let metal = plain(Scene3DPalette.metal, roughness: 0.35, metalness: 0.85)
+        let base = SCNCylinder(radius: CGFloat(radius), height: CGFloat(drum))
+        base.radialSegmentCount = 32
+        root.addChildNode(node(base, textured("stone", repeats: (4, 1), tint: Scene3DPalette.paleStone),
+                               at: SCNVector3(cx, drum / 2, cz)))
+        let dome = SCNSphere(radius: CGFloat(radius))
+        dome.segmentCount = 40
+        root.addChildNode(node(dome, metal, at: SCNVector3(cx, drum, cz)))
+        let ring = SCNTorus(ringRadius: CGFloat(radius + 0.02), pipeRadius: 0.05)
+        root.addChildNode(node(ring, plain(theme.windowGlow, roughness: 0.3, emission: theme.windowGlow,
+                                           emissionIntensity: dusk ? 1.6 : 0.4), at: SCNVector3(cx, drum, cz)))
+        // The slit: a dark band over the top of the dome, turned toward the viewer.
+        let pivot = SCNNode()
+        pivot.position = SCNVector3(cx, drum, cz)
+        pivot.eulerAngles = SCNVector3(0, 0.45, 0)
+        let band = SCNTube(innerRadius: CGFloat(radius - 0.02), outerRadius: CGFloat(radius + 0.03), height: 0.4)
+        band.radialSegmentCount = 40
+        pivot.addChildNode(node(band, plain(Scene3DPalette.darkInterior, roughness: 0.6), at: SCNVector3Zero,
+                                euler: SCNVector3(0, 0, Float.pi / 2)))
+        root.addChildNode(pivot)
     }
 
     // MARK: Light, sky and camera
 
-    static func environment(_ scene: SCNScene, theme: CabinTheme, dusk: Bool) {
-        let top = dusk ? Scene3DPalette.skyDusk : Scene3DPalette.skyDay
-        var horizon = dusk ? Scene3DPalette.horizonDusk : Scene3DPalette.horizonDay
-        if theme.overcast { horizon = dusk ? Scene3DPalette.fogMysteryDusk : Scene3DPalette.fogMystery }
-        let sky = skyImage(top: theme.overcast ? horizon.withBrightness(0.85) : top, horizon: horizon,
-                           ground: theme.grassTint.withBrightness(dusk ? 0.2 : 0.45))
+    static func environment(_ scene: SCNScene, theme: CabinTheme, dusk: Bool, _ rng: inout Lcg) {
+        let top = dusk ? theme.sky.duskTop : theme.sky.dayTop
+        let horizon = dusk ? theme.sky.duskHorizon : theme.sky.dayHorizon
+        let sky = skyImage(top: top, horizon: horizon, ground: theme.grassTint.withBrightness(dusk ? 0.2 : 0.45),
+                           stars: theme.stars && dusk, &rng)
         scene.background.contents = sky
         scene.lightingEnvironment.contents = sky
         scene.lightingEnvironment.intensity = dusk ? 0.35 : (theme.overcast ? 0.9 : 1.2)
@@ -433,13 +813,24 @@ enum CabinScene {
         scene.fogColor = horizon
     }
 
-    /// An equirectangular sky: `top` overhead fading to `horizon`, then `ground` below.
-    static func skyImage(top: UIColor, horizon: UIColor, ground: UIColor) -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 512, height: 256)).image { ctx in
+    /// An equirectangular sky: `top` overhead fading to `horizon`, then `ground` below; stars if asked.
+    static func skyImage(top: UIColor, horizon: UIColor, ground: UIColor, stars: Bool, _ rng: inout Lcg) -> UIImage {
+        var dots: [(CGPoint, CGFloat, CGFloat)] = []
+        if stars {
+            for _ in 0..<420 {
+                let p = CGPoint(x: CGFloat(rng.unit()) * 1024, y: CGFloat(rng.unit() * rng.unit()) * 210)
+                dots.append((p, 0.6 + CGFloat(rng.unit()) * 1.1, 0.35 + CGFloat(rng.unit()) * 0.65))
+            }
+        }
+        return UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 512)).image { ctx in
             let colors = [top.cgColor, horizon.cgColor, horizon.cgColor, ground.cgColor] as CFArray
             let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors,
                                       locations: [0, 0.47, 0.5, 0.56])!
-            ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+            ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 512), options: [])
+            for (p, r, alpha) in dots {
+                UIColor.white.withAlphaComponent(alpha).setFill()
+                ctx.cgContext.fillEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
+            }
         }
     }
 
@@ -453,8 +844,8 @@ enum CabinScene {
         sun.shadowMapSize = CGSize(width: 2048, height: 2048)
         sun.automaticallyAdjustsShadowProjection = true
         sun.shadowColor = UIColor.black.withAlphaComponent(theme.overcast ? 0.35 : 0.6)
-        sun.color = dusk ? Scene3DPalette.sunDusk : (theme.overcast ? Scene3DPalette.sunOvercast : Scene3DPalette.sunDay)
-        sun.intensity = dusk ? (theme.overcast ? 180 : 420) : (theme.overcast ? 650 : 1400)
+        sun.color = dusk ? theme.sky.duskSun : (theme.overcast ? Scene3DPalette.sunOvercast : Scene3DPalette.sunDay)
+        sun.intensity = dusk ? (theme.overcast ? 160 : 380) : (theme.overcast ? 650 : 1500)
         let sunNode = SCNNode()
         sunNode.light = sun
         sunNode.eulerAngles = SCNVector3(dusk ? -0.28 : -0.85, dusk ? 1.1 : 0.6, 0)
@@ -468,36 +859,50 @@ enum CabinScene {
         fillNode.light = fill
         root.addChildNode(fillNode)
 
-        if dusk && theme.windows == .lit {
+        // Window light spilling a short way onto the porch: soft, not a floodlight.
+        let front = faces(theme).front
+        if dusk && theme.windows != .boarded {
             let lamp = SCNLight()
             lamp.type = .omni
-            lamp.color = Scene3DPalette.lamp
-            lamp.intensity = 900
-            lamp.attenuationStartDistance = 0.5
-            lamp.attenuationEndDistance = 6
+            lamp.color = theme.windowGlow
+            lamp.intensity = theme.windows == .lit ? 140 : 90
+            lamp.attenuationStartDistance = 0.2
+            lamp.attenuationEndDistance = 3.2
+            lamp.attenuationFalloffExponent = 2
             let lampNode = SCNNode()
             lampNode.light = lamp
-            lampNode.position = SCNVector3(1.4, footing + 1.3, depth / 2 + 0.9)
+            lampNode.position = SCNVector3(1.4, footing + 1.35, front + 0.35)
             root.addChildNode(lampNode)
         }
-        if theme.lantern {
+        if theme.extras.contains(.fairyLights) && dusk {
+            let glow = SCNLight()
+            glow.type = .omni
+            glow.color = Scene3DPalette.fairyBulb
+            glow.intensity = 110
+            glow.attenuationEndDistance = 4
+            let n = SCNNode()
+            n.light = glow
+            n.position = SCNVector3(0, footing + 1.9, front + 1.8)
+            root.addChildNode(n)
+        }
+        if theme.extras.contains(.lantern) {
             let lantern = SCNNode(geometry: {
                 let box = SCNBox(width: 0.16, height: 0.24, length: 0.16, chamferRadius: 0.02)
                 box.materials = [plain(Scene3DPalette.lantern, roughness: 0.4, emission: Scene3DPalette.lantern,
                                        emissionIntensity: dusk ? 1.6 : 0.3)]
                 return box
             }())
-            lantern.position = SCNVector3(-0.1, footing + 2.05, depth / 2 + logRadius + 0.25)
+            lantern.position = SCNVector3(-0.1, footing + 2.05, front + 0.25)
             let glow = SCNLight()
             glow.type = .omni
             glow.color = Scene3DPalette.lantern
-            glow.intensity = dusk ? 260 : 40
+            glow.intensity = dusk ? 200 : 30
             glow.attenuationStartDistance = 0.2
-            glow.attenuationEndDistance = 3.5
+            glow.attenuationEndDistance = 3.2
             lantern.light = glow
             // A slow, uneven flicker.
             let flicker = CAKeyframeAnimation(keyPath: "intensity")
-            let base: CGFloat = dusk ? 260 : 40
+            let base: CGFloat = dusk ? 200 : 30
             flicker.values = [base, base * 0.75, base, base * 1.1, base * 0.8, base]
             flicker.keyTimes = [0, 0.18, 0.3, 0.55, 0.62, 1]
             flicker.duration = 2.9
@@ -510,15 +915,15 @@ enum CabinScene {
     static func camera(theme: CabinTheme, dusk: Bool) -> SCNNode {
         let cam = SCNCamera()
         cam.projectionDirection = .horizontal
-        cam.fieldOfView = 58
+        cam.fieldOfView = 64
         cam.zNear = 0.1
         cam.zFar = 150
         cam.wantsHDR = true
         cam.wantsExposureAdaptation = false
         cam.exposureOffset = dusk ? 0.2 : (theme.overcast ? 0.1 : -0.1)
-        cam.bloomIntensity = dusk ? 1.1 : 0.15
-        cam.bloomThreshold = dusk ? 0.55 : 0.95
-        cam.bloomBlurRadius = 14
+        cam.bloomIntensity = dusk ? 0.7 : 0.12
+        cam.bloomThreshold = dusk ? 0.7 : 0.95
+        cam.bloomBlurRadius = 12
         cam.screenSpaceAmbientOcclusionIntensity = 1.1
         cam.screenSpaceAmbientOcclusionRadius = 0.3
         cam.vignettingIntensity = theme.overcast ? 0.9 : 0.4
@@ -528,7 +933,7 @@ enum CabinScene {
         let n = SCNNode()
         n.name = cameraName
         n.camera = cam
-        n.position = SCNVector3(7.2, 4.2, 11.5)
+        n.position = cameraAt
         n.look(at: lookAt)
         return n
     }
@@ -537,7 +942,7 @@ enum CabinScene {
 /// Finds the bundle the textures ship in (the app's, also under unit tests).
 final class TextureBundleMarker {}
 
-/// A small seeded generator, so a theme's wear and flowers come out the same every launch.
+/// A small seeded generator, so a theme's wear, trees and flowers come out the same every launch.
 struct Lcg {
     private var state: UInt64
     init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 | 1 }
@@ -559,28 +964,64 @@ extension UIColor {
 
 // MARK: - View
 
-/// The 3D prototype screen: one genre's cabin, orbitable with a finger. Launch with `-screen cabin3d -cabin mystery`.
+/// The 3D prototype screen: one genre's cabin, orbitable with a finger; arrows step through all eight with a
+/// cross-fade. Launch with `-screen cabin3d -cabin mystery` (any genre's raw value).
 struct CabinPrototypeView: View {
-    let genre: Genre
+    @State private var genre: Genre
     @Environment(\.colorScheme) private var scheme
 
+    init(genre: Genre) { _genre = State(initialValue: genre) }
+
     var body: some View {
-        let theme = CabinTheme.of(genre)
-        ZStack(alignment: .top) {
-            CabinSceneView(theme: theme, dusk: scheme == .dark)
+        ZStack {
+            CabinSceneView(theme: CabinTheme.of(genre), dusk: scheme == .dark)
                 .ignoresSafeArea()
                 .accessibilityLabel("\(genre.name) cabin, 3D")
-            HStack(spacing: 10) {
-                BlazeView(blaze: genre.blaze, size: 24, plated: false)
-                Text(genre.trailName)
-                    .font(.poster(22, relativeTo: .headline))
-                    .foregroundStyle(Theme.charcoal)
+            VStack {
+                HStack(spacing: 10) {
+                    BlazeView(blaze: genre.blaze, size: 24, plated: false)
+                    Text(genre.trailName)
+                        .font(.poster(22, relativeTo: .headline))
+                        .foregroundStyle(Theme.charcoal)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .modifier(SignPlate())
+                .padding(.top, 12)
+                Spacer()
+                HStack {
+                    step(-1, symbol: "chevron.left")
+                    Spacer()
+                    Text("\(index + 1) of \(Genre.allCases.count)")
+                        .font(.reading(.subheadline, weight: 600))
+                        .foregroundStyle(Theme.charcoal)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .modifier(SignPlate())
+                    Spacer()
+                    step(1, symbol: "chevron.right")
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .modifier(SignPlate())
-            .padding(.top, 12)
         }
+    }
+
+    private var index: Int { Genre.allCases.firstIndex(of: genre) ?? 0 }
+
+    private func step(_ by: Int, symbol: String) -> some View {
+        let all = Genre.allCases
+        let next = all[(index + by + all.count) % all.count]
+        return Button { genre = next } label: {
+            Image(systemName: symbol)
+                .font(.poster(20, relativeTo: .headline))
+                .foregroundStyle(Theme.charcoal)
+                .frame(width: 48, height: 48)
+                .modifier(SignPlate())
+        }
+        .accessibilityLabel(by < 0 ? "Previous cabin: \(next.name)" : "Next cabin: \(next.name)")
     }
 }
 
@@ -602,14 +1043,20 @@ struct CabinSceneView: UIViewRepresentable {
         return view
     }
 
-    /// Rebuilds the scene only when the theme or the time of day changes.
+    /// Rebuilds the scene only when the theme or the time of day changes, cross-fading from the last one.
     func updateUIView(_ view: SCNView, context: Context) {
         let key = "\(theme.name)-\(dusk)"
         guard context.coordinator.built != key else { return }
+        let first = context.coordinator.built.isEmpty
         context.coordinator.built = key
         let scene = CabinScene.make(theme: theme, dusk: dusk)
-        view.scene = scene
-        view.pointOfView = scene.rootNode.childNode(withName: CabinScene.cameraName, recursively: false)
+        let camera = scene.rootNode.childNode(withName: CabinScene.cameraName, recursively: false)
+        if first {
+            view.scene = scene
+            view.pointOfView = camera
+        } else {
+            view.present(scene, with: .fade(withDuration: 0.45), incomingPointOfView: camera, completionHandler: nil)
+        }
         view.defaultCameraController.target = CabinScene.lookAt
         view.isPlaying = true
     }

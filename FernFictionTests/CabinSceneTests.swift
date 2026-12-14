@@ -13,20 +13,22 @@ final class CabinSceneTests: XCTestCase {
         }
     }
 
-    func testBothCabinsBuildForDayAndDusk() {
-        for theme in [CabinTheme.romance, .mystery] {
+    func testEveryGenreCabinBuildsForDayAndDusk() {
+        for genre in Genre.allCases {
             for dusk in [false, true] {
-                let scene = CabinScene.make(theme: theme, dusk: dusk)
+                let scene = CabinScene.make(theme: CabinTheme.of(genre), dusk: dusk)
                 XCTAssertNotNil(scene.rootNode.childNode(withName: CabinScene.cameraName, recursively: false)?.camera,
-                                "\(theme.name) dusk=\(dusk) has no camera")
+                                "\(genre) dusk=\(dusk) has no camera")
                 XCTAssertGreaterThan(scene.rootNode.childNodes.count, 5)
             }
         }
     }
 
-    func testGenresPickTheirCabin() {
-        XCTAssertEqual(CabinTheme.of(.mystery).name, "Mystery & Thriller")
-        XCTAssertEqual(CabinTheme.of(.horror).name, "Mystery & Thriller")
-        XCTAssertEqual(CabinTheme.of(.romance).name, "Romance")
+    /// Each genre gets its own cabin, named after it.
+    func testEachGenreHasItsOwnCabin() {
+        for genre in Genre.allCases {
+            XCTAssertEqual(CabinTheme.of(genre).name, genre.name)
+        }
+        XCTAssertEqual(Set(Genre.allCases.map { CabinTheme.of($0).seed }).count, Genre.allCases.count)
     }
 }
