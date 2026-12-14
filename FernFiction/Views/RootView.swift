@@ -275,7 +275,7 @@ struct BookDetailView: View {
                                 .foregroundStyle(Theme.ink)
                                 .lineSpacing(3)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text("Description from Open Library")
+                            Text(book.descriptionCredit)
                                 .font(.reading(.footnote))
                                 .foregroundStyle(Theme.inkSoft)
                         }

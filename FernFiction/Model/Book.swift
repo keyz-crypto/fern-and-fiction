@@ -86,6 +86,10 @@ struct Book: Codable, Identifiable, Hashable {
     var about: String? = nil
     /// Sub-genre, mood and trope names. Search matches them, like the server's `search_books`.
     var tags: [String] = []
+    /// Where `about` came from: "open_library" or "google_books". `nil` on older copies, which only had Open Library's.
+    var descriptionSource: String? = nil
+    /// Google Books' cover, sent only when no edition has an Open Library cover.
+    var googleCoverURL: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, title, author, year, genre, isbn13, spice, warnings, tags
@@ -93,11 +97,22 @@ struct Book: Codable, Identifiable, Hashable {
         case audience
         case coverID = "cover_id"
         case about = "description"
+        case descriptionSource = "description_source"
+        case googleCoverURL = "google_cover_url"
     }
 
-    /// The cover image, medium size (about 180 points wide), from Open Library's cover service.
+    /// The cover image: Open Library's (medium, about 180 points wide), else Google Books', else none. Google's is
+    /// used only as an https books.google.com address, whatever the server sends.
     var coverURL: URL? {
-        coverID.map { URL(string: "https://covers.openlibrary.org/b/id/\($0)-M.jpg")! }
+        if let coverID { return URL(string: "https://covers.openlibrary.org/b/id/\(coverID)-M.jpg")! }
+        guard let googleCoverURL, let url = URL(string: googleCoverURL), url.scheme == "https",
+              url.host() == "books.google.com" else { return nil }
+        return url
+    }
+
+    /// The site to credit under the description.
+    var descriptionCredit: String {
+        descriptionSource == "google_books" ? "Description from Google Books" : "Description from Open Library"
     }
 
     static let notReviewed = "Not yet reviewed"
@@ -119,7 +134,8 @@ struct Book: Codable, Identifiable, Hashable {
 }
 
 extension Book {
-    /// `also_in`, `audience`, `cover_id`, `description` and `tags` may be missing in older JSON (the bundled sample,
+    /// `also_in`, `audience`, `cover_id`, `description`, `tags`, `description_source` and `google_cover_url` may be
+    /// missing in older JSON (the bundled sample,
     /// a copy saved by an earlier version): no other cottages, audience unknown, no cover, no description, no tags.
     /// A cottage in `also_in` that this version of the app doesn't know is left out, not an error: the book still
     /// stands in its home cottage.
@@ -137,6 +153,8 @@ extension Book {
                   warnings: try c.decodeIfPresent([String].self, forKey: .warnings),
                   coverID: try c.decodeIfPresent(Int.self, forKey: .coverID),
                   about: try c.decodeIfPresent(String.self, forKey: .about),
-                  tags: try c.decodeIfPresent([String].self, forKey: .tags) ?? [])
+                  tags: try c.decodeIfPresent([String].self, forKey: .tags) ?? [],
+                  descriptionSource: try c.decodeIfPresent(String.self, forKey: .descriptionSource),
+                  googleCoverURL: try c.decodeIfPresent(String.self, forKey: .googleCoverURL))
     }
 }

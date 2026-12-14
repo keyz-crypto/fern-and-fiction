@@ -72,7 +72,8 @@ final class CatalogStoreTests: XCTestCase {
         // Every field set, since nil fields are left out when encoding.
         let book = Book(id: "a", title: "A", author: "X", year: 2000, genre: .fantasy, alsoIn: [.horror],
                         audience: .adult, isbn13: "9780306406157", spice: .mild, warnings: [],
-                        coverID: 15166231, about: "Set on Arrakis.", tags: ["Space Opera"])
+                        coverID: 15166231, about: "Set on Arrakis.", tags: ["Space Opera"],
+                        descriptionSource: "open_library", googleCoverURL: "https://books.google.com/books/content?id=x")
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(book)) as! [String: Any]
         XCTAssertEqual(Set(SupabaseCatalog.columns.split(separator: ",").map(String.init)), Set(encoded.keys))
     }

@@ -52,7 +52,8 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
 - [ ] Create the hosted Supabase project and link it (owner)
 - [x] Open Library import: `import-open-library` Edge Function and `import_open_library_book()` (matches by work key, edition key or ISBN; fills gaps, never overwrites; keeps raw records). Runs once the hosted project exists
-- [ ] Google Books import to fill gaps (years, descriptions, covers)
+- [x] Google Books gap filling: `fill-from-google-books` Edge Function and `fill_from_google_books()` fill descriptions (credited to Google Books), covers (only where Open Library has none) and edition details, never overwriting. Not first-publication years: Google only knows edition dates
+- [ ] Google Books API key as a function secret (owner), then swap the made-up test volumes for real ones
 - [x] App reads the catalog from Supabase (`catalog_books`), keeps the last good copy for offline, sample shelf when unconfigured. Search stays on the device (same folding as `search_books`)
 - [x] Book cards: covers (Open Library) in Browse and on the book page, descriptions, search by mood and trope on the device; first-publication years from Open Library search
 - [x] Browse filters and sorting: cottages, spice levels, warnings to leave out, audience; sort by title, year or spice. Unreviewed books are hidden while a filter needs that review, unless the reader asks to see them (marked "not yet reviewed")

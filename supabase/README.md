@@ -21,3 +21,24 @@ curl -X POST "$SUPABASE_URL/functions/v1/import-open-library" \
 Re-running is safe: a book already held is merged, gaps are filled, nothing stored is overwritten, and curated fields
 (cottage, spice, warnings, audience) are never touched. Each call is one row in `import_runs`; the response lists
 what happened to every book.
+
+## Filling gaps (Google Books)
+
+The `fill-from-google-books` Edge Function asks the database which books we already hold still miss a description,
+a cover, or an edition's publisher, date or page count, then looks each one up on Google Books by ISBN-13 and fills
+only what is missing. It never creates a book and never overwrites anything. It cannot fill a missing
+first-publication year: Google gives the date of the edition it holds, not when the book first came out.
+
+Google allows no requests without an API key (one time, owner): in Google Cloud, enable the Books API, create an
+API key restricted to it, then store it as a function secret. The key never goes in the repo or the app.
+
+```sh
+supabase secrets set GOOGLE_BOOKS_API_KEY=your-key
+supabase functions deploy fill-from-google-books
+curl -X POST "$SUPABASE_URL/functions/v1/fill-from-google-books" \
+  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" -d '{"limit":25}'
+```
+
+Up to 40 editions per call, launch set first. An edition Google has nothing for is marked as asked and waits 30 days.
+If Google says the day's quota is used up, the run stops there and says so. Google descriptions are credited to
+Google Books on the book page; Open Library covers are always preferred to Google's.

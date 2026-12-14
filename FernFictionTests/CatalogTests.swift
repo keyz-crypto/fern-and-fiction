@@ -25,6 +25,22 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(Set(meanings).count, meanings.count)
     }
 
+    /// Open Library's cover first, Google's only as an https books.google.com address, and the description credits
+    /// the site it came from.
+    func testCoverFallsBackToGoogleAndDescriptionsCreditTheirSource() throws {
+        func book(_ json: String) throws -> Book {
+            try JSONDecoder().decode(Book.self, from: Data(#"{"id":"x","title":"X","author":"A","genre":"romance",\#(json)}"#.utf8))
+        }
+        let google = "https://books.google.com/books/content?id=x"
+        XCTAssertEqual(try book(#""cover_id":7,"google_cover_url":"\#(google)""#).coverURL?.host(), "covers.openlibrary.org")
+        XCTAssertEqual(try book(#""google_cover_url":"\#(google)""#).coverURL?.absoluteString, google)
+        XCTAssertNil(try book(#""google_cover_url":"http://books.google.com/books/content?id=x""#).coverURL)
+        XCTAssertNil(try book(#""google_cover_url":"https://example.com/books/x.jpg""#).coverURL)
+        XCTAssertEqual(try book(#""description":"D","description_source":"google_books""#).descriptionCredit,
+                       "Description from Google Books")
+        XCTAssertEqual(try book(#""description":"D""#).descriptionCredit, "Description from Open Library")
+    }
+
     func testUnreviewedIsNeverShownAsNone() throws {
         let json = """
         [{"id":"a","title":"A","author":"X","year":2000,"genre":"fantasy","isbn13":null,"spice":null,"warnings":null},
