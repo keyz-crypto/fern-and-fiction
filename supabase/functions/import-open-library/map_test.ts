@@ -72,7 +72,12 @@ Deno.test("records that can't become a book are refused", async () => {
   const { edition, work, author } = await load("9780441172719", "OL893414W", "OL79034A");
   assertThrows(() => mapBook("9780441172719", edition, { ...work, key: "/works/OL1W" }, [author]), MappingError);
   assertThrows(() => mapBook("9780441172719", { ...edition, works: [] }, work, [author]), MappingError);
-  assertThrows(() => mapBook("9780441172719", edition, { ...work, title: "  " }, [author]), MappingError);
+  assertEquals(mapBook("9780441172719", edition, { ...work, title: "  " }, [author]).work.title, "Dune",
+    "a blank work title falls back to the edition's");
+  assertThrows(
+    () => mapBook("9780441172719", { ...edition, title: undefined }, { ...work, title: "  " }, [author]),
+    MappingError,
+  );
   assertThrows(() => mapBook("9780441172719", edition, work, [{ ...author, name: undefined }]), MappingError);
   assertThrows(() => mapBook("9780441172719", { ...edition, key: "/works/OL1W" }, work, [author]), MappingError);
 });
