@@ -2,7 +2,7 @@
 
 The ten "your decision" items from the roadmap whiteboard, plus the ones already made. Status is **Decided** only once you say so.
 
-## Decided (10–11 Dec 2026)
+## Decided (10–14 Dec 2026)
 
 | Decision | Choice |
 |---|---|
@@ -13,12 +13,12 @@ The ten "your decision" items from the roadmap whiteboard, plus the ones already
 | Tech stack and hosting | SwiftUI app, village drawn in SwiftUI; Supabase for Postgres, auth, row-level security, Edge Functions and storage |
 | Genre taxonomy | Eight cottages (the app's `Genre` cases). A book has a home cottage and may also stand in others (Fourth Wing: Romantasy, also Fantasy). Young Adult is an audience, not a cottage. Sub-genres, moods and tropes are tags, and search finds them |
 | Launch catalog | A launch set of 150–300 books with spice, warnings and audience fully reviewed, Romance and Romantasy first. More books can be imported, but they show "Not yet reviewed" honestly. Replaces the earlier 2,000-book plan: at ~10 minutes a review that was ~330 hours of unplanned work |
+| Spice scale and content warnings | [REVIEWING.md](REVIEWING.md) (14 Dec 2026): five spice levels defined by what is on the page (between two, pick the higher); 28 warnings in seven groups, ticked when it happens on the page or is recounted in detail. Warnings are yes/no for now |
 
 ## Proposed (needs your yes)
 
 | Phase | Decision | Proposal | Why |
 |---|---|---|---|
-| 3 | Spice scale and content warning list | **Draft in [REVIEWING.md](REVIEWING.md): needs your yes.** Five spice levels defined by what is on the page; 28 warnings in seven groups, each with a "tick it when" line | Reviewers must score the same book the same way; seeded into `content_warnings` once approved |
 | 3 | Who reviews spice and warnings | **Open: needs your answer.** You, plus 1–3 trusted readers you recruit, working from `review_queue`, with a written rubric for each spice level and a fixed warning list | The launch set is ~25–50 hours of reviewing; it needs an owner and a rubric so reviews agree |
 | — | Business model | Free app. Income from Bookshop.org affiliate links on buy buttons; library links always shown next to them and never hidden. Later, maybe an optional supporter tip. No ads, no selling data | Matches "legitimate links only" and "reader in charge"; costs at launch are small (Apple $99/year, Supabase free tier, a domain). Decide before Phase 6, which builds the buy links |
 | 4 | Quiz questions and scoring | 6–8 questions mapping to genre, mood and spice tolerance; drafted in Phase 4 | Better decided against the real catalog |

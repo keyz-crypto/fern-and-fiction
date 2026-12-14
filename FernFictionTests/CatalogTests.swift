@@ -17,6 +17,14 @@ final class CatalogTests: XCTestCase {
         }
     }
 
+    /// Every spice level tells readers what it means on the page, each in its own words (REVIEWING.md's scale).
+    func testEverySpiceLevelSaysWhatItMeans() {
+        let meanings = SpiceLevel.allCases.map(\.meaning)
+        XCTAssertEqual(SpiceLevel.allCases.count, 5)
+        XCTAssertFalse(meanings.contains { $0.trimmingCharacters(in: .whitespaces).isEmpty })
+        XCTAssertEqual(Set(meanings).count, meanings.count)
+    }
+
     func testUnreviewedIsNeverShownAsNone() throws {
         let json = """
         [{"id":"a","title":"A","author":"X","year":2000,"genre":"fantasy","isbn13":null,"spice":null,"warnings":null},

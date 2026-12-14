@@ -49,6 +49,17 @@ enum SpiceLevel: Int, Codable, CaseIterable {
         case .explicit: "Explicit"
         }
     }
+
+    /// What this level means on the page, for readers (the reviewers' scale is in REVIEWING.md).
+    var meaning: String {
+        switch self {
+        case .noSpice: "No sexual content. Affection at most."
+        case .mild: "Kissing on the page. Anything more happens off it."
+        case .moderate: "Sexual tension and some lead-up, then the scene fades out."
+        case .high: "One or two on-page sex scenes, not graphic."
+        case .explicit: "Several on-page sex scenes, or graphic detail."
+        }
+    }
 }
 
 struct Book: Codable, Identifiable, Hashable {

@@ -41,6 +41,8 @@
   .row > span { font-weight: 600; padding-top: 4px; }
   .choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
   .choices label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
+  .stack label { display: flex; gap: 8px; align-items: baseline; font-weight: 400; margin: 4px 0; }
+  .stack h3 { font-size: 14px; margin: 14px 0 2px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
   .todo { border: 1.5px dashed rgba(74, 90, 80, .7); border-radius: 2px; padding: 0 6px; font-size: 13px; color: var(--ink-soft); }
   .saved { color: var(--pine); font-weight: 600; font-size: 14px; margin-left: 10px; }
   [hidden] { display: none !important; }
@@ -90,7 +92,19 @@
 </main>
 
 <script>
-const SPICE = ["No spice", "Mild", "Moderate", "High", "Explicit"];
+// The spice scale from REVIEWING.md: name and what is on the page. Between two levels, pick the higher one.
+const SPICE = [
+  ["No spice", "No sexual content. Affection at most: hand-holding, a hug, a brief kiss."],
+  ["Mild", "Kissing and attraction on the page. Any sex happens off the page; the scene cuts before anything beyond kissing."],
+  ["Moderate", "Real sexual tension and some lead-up shown, then fade to black. Or one brief on-page moment, nothing explicit."],
+  ["High", "Open door: one or two on-page sex scenes with some detail, in non-graphic language."],
+  ["Explicit", "Three or more on-page sex scenes, or any scene in graphic anatomical language or extended detail."],
+];
+const GROUPS = {
+  "sexual-content": "Sexual content", "abuse-and-control": "Abuse and control",
+  "self-harm-and-mental-health": "Self-harm and mental health", "death-and-loss": "Death and loss",
+  "violence": "Violence", "hate-and-prejudice": "Hate and prejudice", "relationships": "Relationships",
+};
 const AUDIENCE = [["adult", "Adult"], ["young_adult", "Young adult"]];
 const $ = (id) => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -149,7 +163,7 @@ async function enter(session) {
     $("signin-error").textContent = error ? error.message : "This account isn't a reviewer. Ask the owner to add you.";
     return;
   }
-  const res = await db.from("content_warnings").select("id,name").order("name");
+  const res = await db.from("content_warnings").select("id,name,category,description").order("position").order("name");
   warnings = res.data ?? [];
   show("no-warnings", warnings.length === 0);
   show("review");
@@ -170,13 +184,21 @@ function todo(text) { return el("span", { className: "todo", textContent: text }
 
 function bookForm(book) {
   const name = (s) => `${book.slug}-${s}`;
-  const spice = el("div", { className: "choices" },
-    ...SPICE.map((label, level) => el("label", {},
-      el("input", { type: "radio", name: name("spice"), value: level, checked: book.spice === level }), label)));
-  const warn = el("div", { className: "choices" },
-    ...warnings.map((w) => el("label", {},
-      el("input", { type: "checkbox", name: name("warn"), value: w.id, checked: (book.warning_ids ?? []).includes(w.id) }),
-      w.name)),
+  const spice = el("div", { className: "stack" },
+    ...SPICE.map(([label, meaning], level) => el("label", {},
+      el("input", { type: "radio", name: name("spice"), value: level, checked: book.spice === level }),
+      el("span", {}, el("strong", { textContent: `${level} ${label}` }), el("span", { className: "hint", textContent: ` ${meaning}` })))),
+    el("p", { className: "hint", textContent: "Between two levels, pick the higher one. Violence and dark themes are warnings, not spice." }));
+  const groups = [...new Set(warnings.map((w) => w.category ?? ""))];
+  const warn = el("div", { className: "stack" },
+    ...groups.flatMap((g) => [
+      el("h3", { textContent: GROUPS[g] ?? "Other" }),
+      ...warnings.filter((w) => (w.category ?? "") === g).map((w) => el("label", { title: w.description ?? "" },
+        el("input", { type: "checkbox", name: name("warn"), value: w.id, checked: (book.warning_ids ?? []).includes(w.id) }),
+        el("span", {}, el("strong", { textContent: w.name }),
+          ...(w.description ? [el("span", { className: "hint", textContent: ` ${w.description}` })] : [])))),
+    ]),
+    el("p", { className: "hint", textContent: "Tick it when it happens on the page or is recounted in detail; not for a passing mention. When in doubt, tick." }),
     el("label", {}, el("input", { type: "checkbox", name: name("warn-reviewed"), checked: book.warning_ids !== null }),
       el("em", { textContent: "Warnings reviewed (none ticked = none noted)" })));
   const audience = el("div", { className: "choices" },

@@ -1,0 +1,70 @@
+-- The approved content-warning vocabulary (REVIEWING.md, approved 14 Dec 2026): 28 warnings in seven groups. Each
+-- description is the line reviewers decide by ("tick it when"). Changing the list is the owner's call: edit
+-- REVIEWING.md first, then add a new migration. Never delete a warning that is in use (work_warnings restricts it).
+
+alter table public.content_warnings
+  add column category text check (category in
+    ('sexual-content', 'abuse-and-control', 'self-harm-and-mental-health', 'death-and-loss', 'violence',
+     'hate-and-prejudice', 'relationships')),
+  add column position smallint;
+
+comment on table public.content_warnings is
+  'Content-warning vocabulary, as approved in REVIEWING.md. description is the reviewers'' "tick it when" line.';
+
+insert into public.content_warnings (id, name, category, position, description) values
+  ('sexual-assault',     'Sexual assault',           'sexual-content',              1,
+   'Rape or any sexual act without consent, shown or recounted.'),
+  ('dubious-consent',    'Dubious consent',          'sexual-content',              2,
+   'Consent is unclear or compromised (magic, drugs, coercion, power imbalance) and the book treats it as romantic or leaves it unexamined.'),
+  ('child-sexual-abuse', 'Child sexual abuse',       'sexual-content',              3,
+   'Any sexual abuse of a child, shown or recounted.'),
+  ('incest',             'Incest',                   'sexual-content',              4,
+   'Sexual or romantic contact between close relatives, including step-relatives raised as family.'),
+  ('domestic-abuse',     'Domestic abuse',           'abuse-and-control',           5,
+   'A partner or family member hurts, threatens or controls another physically.'),
+  ('emotional-abuse',    'Emotional abuse',          'abuse-and-control',           6,
+   'Sustained manipulation, gaslighting, isolation or degradation by someone close.'),
+  ('child-abuse',        'Child abuse',              'abuse-and-control',           7,
+   'A child is physically harmed or neglected by a carer (sexual abuse has its own warning).'),
+  ('stalking',           'Stalking',                 'abuse-and-control',           8,
+   'Someone is followed, watched or tracked without wanting it, including by a love interest.'),
+  ('kidnapping',         'Kidnapping and captivity', 'abuse-and-control',           9,
+   'Someone is abducted or held against their will.'),
+  ('slavery',            'Slavery and trafficking',  'abuse-and-control',          10,
+   'People are owned, sold or trafficked.'),
+  ('suicide',            'Suicide',                  'self-harm-and-mental-health', 11,
+   'A character dies by suicide or attempts it.'),
+  ('suicidal-thoughts',  'Suicidal thoughts',        'self-harm-and-mental-health', 12,
+   'A character seriously considers suicide, without an attempt.'),
+  ('self-harm',          'Self-harm',                'self-harm-and-mental-health', 13,
+   'A character deliberately injures themselves.'),
+  ('eating-disorder',    'Eating disorder',          'self-harm-and-mental-health', 14,
+   'Anorexia, bulimia, bingeing or similar is shown.'),
+  ('addiction',          'Addiction',                'self-harm-and-mental-health', 15,
+   'Dependence on drugs or alcohol is shown, including relapse or overdose.'),
+  ('child-death',        'Death of a child',         'death-and-loss',             16,
+   'A child dies.'),
+  ('parent-death',       'Death of a parent',        'death-and-loss',             17,
+   'A main character''s parent dies during the story.'),
+  ('animal-death',       'Animal harm or death',     'death-and-loss',             18,
+   'An animal, especially a pet, is hurt or killed.'),
+  ('pregnancy-loss',     'Pregnancy loss',           'death-and-loss',             19,
+   'Miscarriage, stillbirth or the loss of a pregnancy.'),
+  ('terminal-illness',   'Terminal illness',         'death-and-loss',             20,
+   'A character has a terminal illness or dies of one.'),
+  ('graphic-violence',   'Graphic violence',         'violence',                   21,
+   'Injuries, killing or gore described in detail. Violence that happens without lingering is not ticked.'),
+  ('torture',            'Torture',                  'violence',                   22,
+   'Someone is deliberately made to suffer, shown or recounted in detail.'),
+  ('war',                'War',                      'violence',                   23,
+   'Battle, massacre or the atrocities of war are shown.'),
+  ('body-horror',        'Body horror',              'violence',                   24,
+   'Bodies are mutilated, transformed or violated in disturbing detail.'),
+  ('racism',             'Racism',                   'hate-and-prejudice',         25,
+   'Characters face racist abuse, slurs or violence.'),
+  ('homophobia',         'Homophobia',               'hate-and-prejudice',         26,
+   'Characters face homophobic abuse, slurs or violence.'),
+  ('transphobia',        'Transphobia',              'hate-and-prejudice',         27,
+   'Characters face transphobic abuse, slurs or violence.'),
+  ('cheating',           'Cheating',                 'relationships',              28,
+   'A main character, or a love interest, is unfaithful to a partner.');

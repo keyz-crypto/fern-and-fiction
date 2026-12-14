@@ -1,7 +1,8 @@
 # Reviewing a book: spice, content warnings, audience
 
-**Status: draft, waiting for the owner's yes.** Nothing here is in the database yet. Once approved, the warning list is
-seeded into `content_warnings` by a migration, and the review page and the app show these same words.
+**Status: approved by the owner, 14 Dec 2026.** The warning list is seeded into `content_warnings` by
+`supabase/migrations/20261214120000_warning_vocabulary.sql`; the review page shows each level's and each warning's line,
+and the app shows readers what a spice level means. To change anything here, edit this file first, then add a migration.
 
 Why this exists: spice and warnings are the one thing Fern & Fiction tells readers that other apps don't. A reader who
 trusts "Mild" and gets an explicit scene, or trusts "None noted" and meets a suicide, stops trusting all of it. So every

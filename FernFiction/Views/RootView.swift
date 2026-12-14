@@ -174,7 +174,8 @@ struct BookDetailView: View {
                 TrailRule().padding(.vertical, 24)
                 section("Before you read") {
                     VStack(spacing: 0) {
-                        FactRow(label: "Spice", value: book.spiceLabel, reviewed: book.spice != nil, stacked: typeSize.isAccessibilitySize)
+                        FactRow(label: "Spice", value: book.spiceLabel, reviewed: book.spice != nil,
+                                detail: book.spice?.meaning, stacked: typeSize.isAccessibilitySize)
                         Rectangle().fill(Theme.ink.opacity(0.12)).frame(height: 1).padding(.leading, 16)
                         FactRow(label: "Content warnings", value: book.warningsLabel, reviewed: book.warnings != nil,
                                 stacked: typeSize.isAccessibilitySize)
@@ -358,11 +359,27 @@ struct FactRow: View {
     let label: String
     let value: String
     let reviewed: Bool
+    /// A plain-words line under the row, e.g. what a spice level means on the page.
+    var detail: String? = nil
     var stacked = false
 
     var body: some View {
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                              : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        VStack(alignment: .leading, spacing: 4) {
+            row(layout)
+            if let detail {
+                Text(detail).font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ layout: AnyLayout) -> some View {
         layout {
             Text(label).font(.reading(.body, weight: 500)).foregroundStyle(Theme.ink)
             if !stacked { Spacer(minLength: 0) }
@@ -375,10 +392,6 @@ struct FactRow: View {
                     .overlay(Unmapped(cornerRadius: 2))
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 
