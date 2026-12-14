@@ -72,7 +72,11 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
   `-season spring|summer|autumn|winter` (Map), `-lastCottage <genre>` (which cabin Wander opens at). The workflow shoots
   every screen in light and dark, each season on the Map, and the 3D village at all eight cabins.
 - Database: change the schema only with a new migration (`npx -y supabase@3.6.0 migration new <name>`), never by editing
-  an applied one. No Docker here, so `database.yml` runs it; watch it the same way. The hosted project isn't linked yet.
+  an applied one. No Docker here, so `database.yml` runs it; watch it the same way.
+- Hosted project: ref `pbrikgyfpmmxjfevjczb` (us-east-1), linked 14 Dec. On this machine run the CLI as `npx.cmd`
+  (PowerShell blocks `npx.ps1`). CLI 3.6 targets the local stack unless told otherwise: `db push --remote`. Push a
+  migration to CI first, then to the hosted project once it passes. Hosted projects grant tables to nobody by
+  default: every new table needs explicit grants (`privileges_test.sql` enforces the list).
 - Python with Pillow (for contact sheets): `C:/Users/swagg/AppData/Local/Programs/Python/Python313/python.exe`.
 
 ## Rules that the build enforces
@@ -109,11 +113,11 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 
 1. Apple keys as GitHub secrets (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`) and the `BUNDLE_ID` variable,
    so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
-2. Create the hosted Supabase project. Then add two repo *variables* (Settings > Secrets and variables > Actions >
-   Variables): `SUPABASE_URL` (https://<ref>.supabase.co) and `SUPABASE_PUBLISHABLE_KEY` (the publishable/anon key,
-   which is safe in an app). The secret/service-role key never goes in GitHub, chat or the repo.
+2. Supabase: project created, linked and migrated; `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` repo variables set
+   (14 Dec). Left: deploying the two import functions (`functions deploy <name> --remote=<ref>`, the owner approves),
+   then the first import. The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
-   Then set up the review page (admin/README.md): email-code template, add each reviewer, add the warning terms.
+   Then set up the review page (admin/README.md): email-code template, add each reviewer (the warning terms are seeded).
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
 
 ## Known gaps

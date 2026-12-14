@@ -50,7 +50,7 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [x] Review page (`admin/review.html`): named reviewers sign in with an email code and record spice, warnings and audience through `review_book()`
 - [x] Pull to refresh on Browse, with a note when the catalog couldn't update
 - [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
-- [ ] Create the hosted Supabase project and link it (owner)
+- [x] Hosted Supabase project created and linked (14 Dec); all migrations applied. Import functions not deployed yet
 - [x] Open Library import: `import-open-library` Edge Function and `import_open_library_book()` (matches by work key, edition key or ISBN; fills gaps, never overwrites; keeps raw records). Runs once the hosted project exists
 - [x] Google Books gap filling: `fill-from-google-books` Edge Function and `fill_from_google_books()` fill descriptions (credited to Google Books), covers (only where Open Library has none) and edition details, never overwriting. Not first-publication years: Google only knows edition dates
 - [ ] Google Books API key as a function secret (owner), then swap the made-up test volumes for real ones
