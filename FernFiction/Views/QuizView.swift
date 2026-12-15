@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The quiz (QUIZ.md): seven questions, one per screen, then the picks. Every question has an "any" answer chosen
 /// by default, so Next with nothing changed skips it. Shown as a sheet from the village and from Profile.
@@ -10,6 +11,7 @@ struct QuizView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var questionFocused: Bool
+    @State private var rememberWarnings: Bool
     private let memory: QuizMemory
 
     static let questionCount = 7
@@ -19,6 +21,7 @@ struct QuizView: View {
         self.memory = memory
         _answers = State(initialValue: answers ?? memory.load() ?? QuizAnswers())
         _step = State(initialValue: showResults ? Self.questionCount : 0)
+        _rememberWarnings = State(initialValue: memory.remembersWarnings)
     }
 
     var body: some View {
@@ -27,9 +30,7 @@ struct QuizView: View {
                 if step < Self.questionCount {
                     question
                 } else {
-                    QuizResultsView(catalog: catalog, answers: answers,
-                                    showOthers: { answers.seed = UInt64.random(in: 1 ... UInt64.max); memory.save(answers) },
-                                    retake: { go(to: 0) })
+                    QuizResultsView(catalog: catalog, answers: answers, retake: { go(to: 0) })
                 }
             }
             .background(Theme.ground)
@@ -154,6 +155,21 @@ struct QuizView: View {
                     .tint(Theme.accent)
                     .listRowBackground(Theme.plate)
                 }
+            }
+            // What a reader avoids can say what they've lived through, so it isn't kept unless they ask.
+            Section {
+                if memory.remembers {
+                    Toggle("Remember these on this phone", isOn: $rememberWarnings)
+                        .font(.reading(.body, weight: 600))
+                        .tint(Theme.accent)
+                        .listRowBackground(Theme.plate)
+                        .onChange(of: rememberWarnings) { _, on in memory.remembersWarnings = on }
+                }
+            } footer: {
+                Text(memory.remembers && rememberWarnings
+                     ? "Anyone who opens the quiz on this phone will see these chosen."
+                     : "These are used for this quiz only and forgotten when it closes.")
+                    .font(.reading(.footnote))
             }
         case 3:
             Section {
@@ -302,21 +318,21 @@ private struct LovedBookPicker: View {
 struct QuizResultsView: View {
     let catalog: Catalog
     let answers: QuizAnswers
-    let showOthers: () -> Void
     let retake: () -> Void
     @State private var showUnreviewed: Bool
+    /// Which handful of each cottage's equally good fits is showing.
+    @State private var pages: [Genre: Int] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(catalog: Catalog, answers: QuizAnswers, showUnreviewed: Bool = false,
-         showOthers: @escaping () -> Void, retake: @escaping () -> Void) {
+    init(catalog: Catalog, answers: QuizAnswers, showUnreviewed: Bool = false, retake: @escaping () -> Void) {
         self.catalog = catalog
         self.answers = answers
-        self.showOthers = showOthers
         self.retake = retake
         _showUnreviewed = State(initialValue: showUnreviewed)
     }
 
     var body: some View {
-        let results = Quiz.picks(from: catalog.books, answers: answers, showUnreviewed: showUnreviewed)
+        let results = Quiz.picks(from: catalog.books, answers: answers, showUnreviewed: showUnreviewed, pages: pages)
         // Only when unreviewed books are hidden can showing them add any.
         let heldBack = showUnreviewed ? 0 : results.heldBack
         List {
@@ -326,6 +342,20 @@ struct QuizResultsView: View {
                     ForEach(section.picks) { pick in
                         NavigationLink { BookDetailView(book: pick.book) } label: { PickRow(pick: pick) }
                             .listRowBackground(Theme.plate)
+                    }
+                    // In the section itself, so the reader sees the handful change where they tapped.
+                    if let draw = section.draw {
+                        Button {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { pages[section.genre, default: 0] += 1 }
+                            UIAccessibility.post(notification: .announcement,
+                                                 argument: "Showing \(draw.shown) other \(section.genre.name) books")
+                        } label: {
+                            Label("Show \(draw.shown) others", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.reading(.body, weight: 600))
+                                .frame(minHeight: 44)
+                        }
+                        .tint(Theme.accent)
+                        .listRowBackground(Theme.plate)
                     }
                 } header: {
                     HStack(spacing: 8) {
@@ -338,8 +368,8 @@ struct QuizResultsView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 } footer: {
-                    if let shortfall = section.shortfall {
-                        Text(shortfall).font(.reading(.footnote))
+                    if let note = section.drawNote ?? section.shortfall {
+                        Text(note).font(.reading(.footnote))
                     }
                 }
             }
@@ -358,8 +388,6 @@ struct QuizResultsView: View {
                 }
             }
             Section {
-                Button("Show me others", action: showOthers)
-                    .font(.reading(.body, weight: 600)).tint(Theme.accent).listRowBackground(Theme.plate)
                 Button("Retake the quiz", action: retake)
                     .font(.reading(.body, weight: 600)).tint(Theme.accent).listRowBackground(Theme.plate)
             } footer: {

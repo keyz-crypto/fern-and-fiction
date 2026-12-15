@@ -128,8 +128,27 @@ struct QuizSection: Identifiable, Equatable {
     let heldBack: Int
     /// Which review is most often missing among those ("spice", "warnings" or "audience").
     let heldBackFor: String?
+    /// Every book in this cottage that fits the answers, shown or not.
+    var fitCount = 0
+    /// When the last places go to books that fit exactly as well as others not shown: how many fit that well, and
+    /// how many of the shown picks were drawn from them. `nil` when the picks aren't a draw.
+    var draw: (from: Int, shown: Int)? = nil
 
     var id: String { genre.rawValue }
+
+    static func == (l: Self, r: Self) -> Bool {
+        l.genre == r.genre && l.picks == r.picks && l.heldBack == r.heldBack && l.heldBackFor == r.heldBackFor
+            && l.fitCount == r.fitCount && l.draw?.from == r.draw?.from && l.draw?.shown == r.draw?.shown
+    }
+
+    /// Said under the picks when some of them are a random draw among equals, so a draw never reads as a ranking.
+    var drawNote: String? {
+        guard let draw else { return nil }
+        if draw.shown == picks.count {
+            return "\(draw.from) \(genre.name) books fit your answers equally well. These \(draw.shown) are a random handful of them."
+        }
+        return "\(fitCount) \(genre.name) books fit. The last \(draw.shown) shown are a random handful of the \(draw.from) that fit equally well."
+    }
 
     /// Said under a section with fewer than five picks: how many fit and what's holding the rest back.
     var shortfall: String? {
@@ -163,8 +182,10 @@ enum Quiz {
     }
 
     /// The picks for `answers` from `books`. `showUnreviewed` brings back books left out only because a review an
-    /// answer needs is missing; those come marked.
-    static func picks(from books: [Book], answers: QuizAnswers, showUnreviewed: Bool = false) -> QuizResults {
+    /// answer needs is missing; those come marked. `pages` turns a cottage's draw to its next handful ("Show 5
+    /// others"), going round to the first again after the last.
+    static func picks(from books: [Book], answers: QuizAnswers, showUnreviewed: Bool = false,
+                      pages: [Genre: Int] = [:]) -> QuizResults {
         let loved = answers.lovedBookID.flatMap { id in books.first { $0.id == id } }
         let strict = answers.filter(showUnreviewed: false)
         let wide = answers.filter(showUnreviewed: true)
@@ -199,8 +220,22 @@ enum Quiz {
             let counts = Dictionary(parts.map { ($0, 1) }, uniquingKeysWith: +)
             let mostMissing = ["spice", "warnings", "audience"].max { counts[$0, default: 0] < counts[$1, default: 0] }
             let held = heldCount[genre] ?? 0
-            return QuizSection(genre: genre, picks: ordered.prefix(perCottage).map(\.pick),
-                               heldBack: held, heldBackFor: held > 0 ? mostMissing : nil)
+            // Books tied with the last place (same score, same review state) share the remaining places by lot.
+            var shown = Array(ordered.prefix(perCottage))
+            var draw: (from: Int, shown: Int)?
+            if ordered.count > perCottage, let last = shown.last {
+                let tied = ordered.filter { $0.pick.score == last.pick.score && $0.reviewed == last.reviewed }
+                let fixed = shown.filter { !($0.pick.score == last.pick.score && $0.reviewed == last.reviewed) }
+                let slots = perCottage - fixed.count
+                if tied.count > slots {
+                    let start = ((pages[genre] ?? 0) * slots) % tied.count
+                    shown = fixed + (0..<slots).map { tied[(start + $0) % tied.count] }
+                    draw = (tied.count, slots)
+                }
+            }
+            return QuizSection(genre: genre, picks: shown.map(\.pick),
+                               heldBack: held, heldBackFor: held > 0 ? mostMissing : nil,
+                               fitCount: ordered.count, draw: draw)
         })
     }
 
@@ -298,6 +333,7 @@ enum Quiz {
 struct QuizMemory {
     static let answersKey = "quizAnswers"
     static let rememberKey = "quizRemember"
+    static let rememberWarningsKey = "quizRememberWarnings"
 
     let defaults: UserDefaults
 
@@ -311,6 +347,19 @@ struct QuizMemory {
         }
     }
 
+    /// Warnings to avoid can reveal what a reader has lived through, so they're kept only when the reader asks, even
+    /// while other answers are remembered. Off until turned on.
+    var remembersWarnings: Bool {
+        get { defaults.bool(forKey: Self.rememberWarningsKey) }
+        nonmutating set {
+            defaults.set(newValue, forKey: Self.rememberWarningsKey)
+            if !newValue, var saved = load(), !saved.avoid.isEmpty {
+                saved.avoid = []
+                save(saved)
+            }
+        }
+    }
+
     var hasAnswers: Bool { defaults.data(forKey: Self.answersKey) != nil }
 
     func load() -> QuizAnswers? {
@@ -319,6 +368,8 @@ struct QuizMemory {
     }
 
     func save(_ answers: QuizAnswers) {
+        var answers = answers
+        if !remembersWarnings { answers.avoid = [] }
         guard remembers, let data = try? JSONEncoder().encode(answers) else { return }
         defaults.set(data, forKey: Self.answersKey)
     }

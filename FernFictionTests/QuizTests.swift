@@ -191,6 +191,35 @@ final class QuizTests: XCTestCase {
         XCTAssertTrue(others.contains { $0 != first }, "\"Show me others\" gives a fresh set")
     }
 
+    /// Picks tied with the last place are a draw, and say so; "Show 5 others" pages through every tied book,
+    /// keeping picks that scored higher in place.
+    func testTiedPicksAreADrawThatSaysSoAndPagesThroughEveryTie() throws {
+        let long = book("long", pages: 600)
+        let tied = (0..<12).map { book("t\($0)", pages: 200) }
+        let answers = QuizAnswers(cottages: [.romance], length: .long, seed: 3)
+        var seen = Set<String>()
+        for page in 0..<3 {
+            let section = try XCTUnwrap(Quiz.picks(from: [long] + tied, answers: answers, pages: [.romance: page]).sections.first)
+            XCTAssertEqual(section.picks.first?.id, "long", "a higher score keeps its place on every page")
+            XCTAssertEqual(section.picks.count, 5)
+            XCTAssertEqual(section.fitCount, 13)
+            XCTAssertEqual(section.draw?.from, 12)
+            XCTAssertEqual(section.draw?.shown, 4)
+            XCTAssertEqual(section.drawNote, "13 Romance books fit. The last 4 shown are a random handful of the 12 that fit equally well.")
+            XCTAssertNil(section.shortfall)
+            seen.formUnion(section.picks.dropFirst().map(\.id))
+        }
+        XCTAssertEqual(seen, Set(tied.map(\.id)), "three pages of four show all twelve tied books")
+
+        let allTied = try XCTUnwrap(Quiz.picks(from: tied, answers: QuizAnswers(cottages: [.romance])).sections.first)
+        XCTAssertEqual(allTied.drawNote, "12 Romance books fit your answers equally well. These 5 are a random handful of them.")
+
+        let ranked = (0..<6).map { book("r\($0)", pages: $0 < 5 ? 600 : 200) }
+        let noDraw = try XCTUnwrap(Quiz.picks(from: ranked, answers: answers).sections.first)
+        XCTAssertNil(noDraw.draw, "when the five places are earned, nothing is drawn")
+        XCTAssertNil(noDraw.drawNote)
+    }
+
     func testLengthAndEraLines() {
         XCTAssertEqual([299, 300, 450, 451].map { QuizLength.of(pages: $0) }, [.short, .medium, .medium, .long])
         XCTAssertEqual([1959, 1960, 2009, 2010].map { QuizEra.of(year: $0) }, [.classic, .modern, .modern, .recent])
@@ -206,8 +235,19 @@ final class QuizTests: XCTestCase {
                                   length: .short, era: .recent, lovedBookID: "x", seed: 9)
 
         XCTAssertTrue(memory.remembers, "remembering is on until the reader turns it off")
+        XCTAssertFalse(memory.remembersWarnings, "warnings to avoid are kept only when the reader asks")
+        memory.save(answers)
+        var withoutWarnings = answers
+        withoutWarnings.avoid = []
+        XCTAssertEqual(memory.load(), withoutWarnings, "everything but the warnings is remembered")
+
+        memory.remembersWarnings = true
         memory.save(answers)
         XCTAssertEqual(memory.load(), answers)
+        memory.remembersWarnings = false
+        XCTAssertEqual(memory.load(), withoutWarnings, "turning it off forgets the warnings already kept")
+        memory.remembersWarnings = true
+        memory.save(answers)
 
         memory.forget()
         XCTAssertNil(memory.load())
@@ -218,7 +258,8 @@ final class QuizTests: XCTestCase {
         XCTAssertFalse(memory.hasAnswers, "turning remembering off forgets")
         memory.save(answers)
         XCTAssertFalse(memory.hasAnswers, "nothing is saved while remembering is off")
-        XCTAssertEqual(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("quiz") }.sorted(), ["quizRemember"])
+        XCTAssertEqual(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("quiz") }.sorted(),
+                       ["quizRemember", "quizRememberWarnings"], "only the two switches are left")
     }
 }
 

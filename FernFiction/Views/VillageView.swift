@@ -8,7 +8,7 @@ struct VillageView: View {
     @AppStorage("lastCottage") private var lastCottage: String = ""
     /// Screenshot hook: an anchor to scroll the map to at launch ("trail-end" or "cottage-3").
     var scrollTarget: String? = nil
-    /// Opens the quiz ("Help me choose"); the signpost sits in the village's top bar in every view.
+    /// Opens the quiz from the "Help me choose" sign at the top of the village, in every view.
     var openQuiz: () -> Void = {}
 
     enum Mode: String, CaseIterable { case wander = "Wander", map = "Map", list = "List" }
@@ -24,6 +24,34 @@ struct VillageView: View {
                 TrailIndexView(catalog: catalog, here: Genre(rawValue: lastCottage))
             }
         }
+        // A sign with its words on it: an icon alone in the bar read as one more village signpost.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Button(action: openQuiz) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "signpost.right").font(.reading(.body, weight: 700))
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Help me choose").font(.poster(22, relativeTo: .headline))
+                            Text("A few questions, then books with why").font(.reading(.caption1, weight: 500))
+                        }
+                    }
+                    .foregroundStyle(Theme.charcoal)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 44)
+                    .modifier(SignPlate())
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Help me choose")
+                .accessibilityHint("A few questions, then a handful of books with why each was picked")
+                .accessibilityAddTraits(.isButton)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
         .navigationTitle("Village")
         .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -33,11 +61,6 @@ struct VillageView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 260)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(action: openQuiz) { Label("Help me choose", systemImage: "signpost.right") }
-                    .tint(Theme.accent)
-                    .accessibilityHint("A few questions, then a handful of books with why each was picked")
             }
         }
     }
