@@ -5,9 +5,10 @@ on:
     branches: [main]
     # Database-only changes are tested by database.yml, and notes, design sheets and review files don't change the
     # app: none of them need a 20-minute iOS build. DESIGN.md is a note too; StyleRuleTests read the code, not it.
-    paths-ignore: ['supabase/**', '.github/workflows/database.yml', '**.md', 'design/**', '.impeccable/**']
+    # The website (site/) is a separate static page.
+    paths-ignore: ['supabase/**', '.github/workflows/database.yml', '**.md', 'design/**', '.impeccable/**', 'site/**']
   pull_request:
-    paths-ignore: ['supabase/**', '.github/workflows/database.yml', '**.md', 'design/**', '.impeccable/**']
+    paths-ignore: ['supabase/**', '.github/workflows/database.yml', '**.md', 'design/**', '.impeccable/**', 'site/**']
   workflow_dispatch:
     inputs:
       benchmarks:
