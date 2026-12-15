@@ -48,7 +48,7 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `.github/workflows/testflight.yml` | CI: generate, test, screenshots, TestFlight upload (skipped until Apple secrets exist). Skips database-only pushes |
 | `supabase/migrations/` | Postgres schema: catalog tables, provenance, `catalog_books` view (decodes as `Book`), `search_books()`, RLS |
 | `supabase/tests/` | pgTAP tests for the schema and the import function |
-| `admin/review.html` | Reviewers' page: email-code sign-in, then spice, warnings and audience through `review_book()`. Setup in `admin/README.md` |
+| `admin/review.html` | Reviewers' page: email and password sign-in, then spice, warnings and audience through `review_book()`. Setup in `admin/README.md` |
 | `supabase/functions/fill-from-google-books/` | Edge Function: Google Books → `fill_from_google_books()`, fills gaps in books we hold (never creates, never overwrites). Same `map.ts`/`handler.ts`/`index.ts` split; needs the `GOOGLE_BOOKS_API_KEY` secret. Its volume fixtures are made up (no key yet): see `fixtures/README.md` |
 | `supabase/functions/import-open-library/` | Edge Function: Open Library → `import_open_library_book()`. `map.ts` (pure mapping), `handler.ts` (job, deps injected), `index.ts` (wiring); Deno tests run offline on real saved records in `fixtures/` |
 | `.github/workflows/database.yml` | CI: fresh local Supabase, apply migrations, lint, pgTAP (Linux, a few minutes) |
@@ -120,7 +120,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
    themselves in `functions/_shared/keys.ts`. Read-only checks: `db query --remote --read-only "..."`; writes need
    `--yes` and the owner's OK. The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
-   Then set up the review page (admin/README.md): email-code template, add each reviewer (the warning terms are seeded).
+   Then set up the review page (admin/README.md): reviewers sign in with email and password (the built-in email
+   sender can't send codes); add each reviewer's account and their `reviewers` row (the warning terms are seeded).
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
 
 ## Known gaps

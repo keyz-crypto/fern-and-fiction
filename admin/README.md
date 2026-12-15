@@ -7,10 +7,12 @@ How to score spice and which warnings to tick: [REVIEWING.md](../REVIEWING.md). 
 
 ## One-time setup (owner, in Supabase)
 
-1. **Email codes.** Authentication › Emails › "Magic link" template: include `{{ .Token }}` so the email carries a
-   six-digit code. The page signs in with that code, so it needs no website or redirect URL.
-2. **Add each reviewer.** They need an account first: Authentication › Users › "Add user" (email). Then, in the
-   SQL editor:
+1. **Add each reviewer's account.** Authentication › Users › "Add user" › "Create new user": their email and a
+   password, with "Auto confirm user" ticked. Give them the password yourself, not by email in plain text where you
+   can avoid it. Reviewers sign in with email and password, so no email sender is needed. (Supabase's built-in
+   sender can't send codes: its templates can only be edited once you set up your own SMTP. If you do that later,
+   add `{{ .Token }}` to the "Magic link or OTP" template and the page's "email me a code" option works too.)
+2. **Make them a reviewer.** In the SQL editor, checking the project name at the top first:
    ```sql
    insert into public.reviewers (user_id) select id from auth.users where email = 'name@example.com';
    ```
@@ -33,7 +35,7 @@ review page. Running it again is safe.
 
 1. Open `review.html`, enter the project URL and **publishable** key (Project Settings › API). Never the secret
    or service-role key: the page doesn't need it, and it would give full access to whoever opens the browser.
-2. Enter your email, then the code you're sent.
+2. Sign in with your email and the password the owner gave you.
 3. Books that still need a review are listed, launch-set books first. Pick spice, tick warnings (tick
    "Warnings reviewed" with nothing else ticked to record "None noted"), pick the audience, then **Save review**.
 

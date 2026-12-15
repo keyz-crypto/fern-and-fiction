@@ -23,7 +23,7 @@
   main { max-width: 860px; margin: 0 auto; padding: 24px; }
   .panel { background: var(--plate); border-radius: 2px; padding: 20px; margin-bottom: 20px; }
   label { display: block; font-weight: 600; margin: 12px 0 4px; }
-  input[type=text], input[type=email], input[type=url] { width: 100%; padding: 10px 12px; font: inherit;
+  input[type=text], input[type=email], input[type=url], input[type=password] { width: 100%; padding: 10px 12px; font: inherit;
          border: 1px solid var(--line); border-radius: 2px; background: #fff; }
   button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 2px; border: 0; cursor: pointer;
            background: var(--pine); color: var(--oat); }
@@ -66,16 +66,23 @@
 
   <section class="panel" id="signin" hidden>
     <strong>Sign in</strong>
-    <p class="hint">We email you a six-digit code. Only people the owner has added as reviewers can review.</p>
-    <label for="email">Email</label>
-    <input id="email" type="email" autocomplete="email">
-    <p><button id="send-code">Email me a code</button></p>
+    <p class="hint">With the email and password the owner set up for you. Only people the owner has added as
+      reviewers can review.</p>
+    <form id="password-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p><button id="sign-in" type="submit">Sign in</button></p>
+    </form>
+    <p class="hint">Or <button class="quiet" id="send-code" type="button">email me a code</button> instead (works only
+      once the owner has set up an email sender).</p>
     <div id="code-step" hidden>
       <label for="code">Code</label>
       <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code">
-      <p><button id="verify">Sign in</button></p>
+      <p><button id="verify">Sign in with the code</button></p>
     </div>
-    <p class="error" id="signin-error"></p>
+    <p class="error" id="signin-error" role="alert"></p>
   </section>
 
   <section id="review" hidden>
@@ -135,8 +142,20 @@ $("reset").onclick = async () => {
   location.reload();
 };
 
+$("password-form").onsubmit = async (event) => {
+  event.preventDefault();
+  $("signin-error").textContent = "";
+  $("sign-in").disabled = true;
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  $("sign-in").disabled = false;
+  $("password").value = "";
+  if (error) $("signin-error").textContent = error.message === "Invalid login credentials"
+    ? "That email and password don't match an account. Check both, or ask the owner to reset your password."
+    : error.message;
+};
 $("send-code").onclick = async () => {
   $("signin-error").textContent = "";
+  if (!$("email").value.trim()) { $("signin-error").textContent = "Enter your email first."; return; }
   const { error } = await db.auth.signInWithOtp({ email: $("email").value.trim(), options: { shouldCreateUser: false } });
   if (error) { $("signin-error").textContent = error.message; return; }
   show("code-step");

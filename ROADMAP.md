@@ -47,7 +47,7 @@ Schema, provider adapters, duplicate detection, search, filters, sorting, book c
 - [x] Supabase Postgres schema with pgTAP tests (`supabase/`, CI: `database.yml`)
 - [x] Books can stand in more than one cottage; Young Adult is an audience; search matches tags
 - [x] Review tracking: reviewer, launch set, `review_queue`
-- [x] Review page (`admin/review.html`): named reviewers sign in with an email code and record spice, warnings and audience through `review_book()`
+- [x] Review page (`admin/review.html`): named reviewers sign in with email and password and record spice, warnings and audience through `review_book()`
 - [x] Pull to refresh on Browse, with a note when the catalog couldn't update
 - [x] Duplicate detection by ISBN-13, Open Library work/edition key and Google Books id (unique in the database), plus a `possible_duplicate_works` view for near-matches
 - [x] Hosted Supabase project created and linked (14 Dec); all migrations applied; both import functions deployed
