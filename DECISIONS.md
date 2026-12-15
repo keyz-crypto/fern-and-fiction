@@ -2,7 +2,7 @@
 
 The ten "your decision" items from the roadmap whiteboard, plus the ones already made. Status is **Decided** only once you say so.
 
-## Decided (10–14 Dec 2026)
+## Decided (10–15 Dec 2026)
 
 | Decision | Choice |
 |---|---|
@@ -15,6 +15,7 @@ The ten "your decision" items from the roadmap whiteboard, plus the ones already
 | Launch catalog | A launch set of 150–300 books with spice, warnings and audience fully reviewed, Romance and Romantasy first. More books can be imported, but they show "Not yet reviewed" honestly. Replaces the earlier 2,000-book plan: at ~10 minutes a review that was ~330 hours of unplanned work |
 | Spice scale and content warnings | [REVIEWING.md](REVIEWING.md) (14 Dec 2026): five spice levels defined by what is on the page (between two, pick the higher); 28 warnings in seven groups, ticked when it happens on the page or is recounted in detail. Warnings are yes/no for now |
 | Reader-test decision rules | [READER-TEST.md](READER-TEST.md) section 7 (14 Dec 2026), set before the test: when the village stays the home screen, when the quiz moves earlier, what goes on the fix list. Any reader misreading "Not yet reviewed" means the wording changes |
+| Quiz questions, scoring and picks | [QUIZ.md](QUIZ.md) (approved 15 Dec 2026): 7 skippable questions; spice, warnings and audience must match; length, era and "a book you loved" only reorder; points-based scoring with fully reviewed books first; up to 5 picks per cottage, never padded; unreviewed books left out unless the reader asks; no popularity; no mood or trope question until the reader test calls for it |
 
 ## Proposed (needs your yes)
 
@@ -22,8 +23,6 @@ The ten "your decision" items from the roadmap whiteboard, plus the ones already
 |---|---|---|---|
 | 3 | Who reviews spice and warnings | **Open: needs your answer.** You, plus 1–3 trusted readers you recruit, working from `review_queue`, with a written rubric for each spice level and a fixed warning list | The launch set is ~25–50 hours of reviewing; it needs an owner and a rubric so reviews agree |
 | — | Business model | Free app. Income from Bookshop.org affiliate links on buy buttons; library links always shown next to them and never hidden. Later, maybe an optional supporter tip. No ads, no selling data | Matches "legitimate links only" and "reader in charge"; costs at launch are small (Apple $99/year, Supabase free tier, a domain). Decide before Phase 6, which builds the buy links |
-| 4 | Quiz questions and scoring | Drafted in [QUIZ.md](QUIZ.md) (15 Dec), awaiting approval: 7 questions on cottages, spice, warnings, audience, length, era and "a book you loved"; no mood question until the reader test | Better decided against the real catalog |
-| 4 | Recommendation weights | Genre match, mood tags, spice tolerance, popularity; each pick says why | Simple and explainable first, tuned later |
 | 4 | Trending time window | Last 7 days of in-app saves and views | Uses only our own data |
 | 6 | Affiliate programs (optional, later) | Bookshop.org affiliate; library links via Libby/WorldCat search | Apple allows outside links for physical books |
 | 7 | Newsletter provider | Buttondown (or MailerLite) | Simple, explicit opt-in |

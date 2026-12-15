@@ -1,7 +1,7 @@
 # The quiz: questions, picks and "why this pick"
 
-**Status: draft for the owner to approve (15 Dec 2026).** Nothing here is built. Section 9 lists the decisions to
-approve; once approved, DECISIONS.md rows 4 ("Quiz questions and scoring", "Recommendation weights") point here.
+**Status: approved by the owner as written, 15 Dec 2026** (the six decisions in section 9). DECISIONS.md points here.
+Not built yet; section 10 is the build plan.
 
 Phase 4 of the roadmap: a short quiz that hands a reader a few books per cottage, each with the reason it was picked.
 The gate: it works as a guest, and the reader can reset or turn off anything it remembers.
@@ -115,7 +115,7 @@ planned size.
 - **Memory:** answers are saved on the phone only, so the quiz opens with your last answers. Profile gets "Retake the
   quiz" and "Forget my quiz answers", and a switch to turn remembering off. No account, no server, no analytics.
 
-## 9. Decisions to approve
+## 9. Decisions (approved 15 Dec 2026)
 
 1. The seven questions in section 3, with spice, warnings and audience as must-match.
 2. The points in section 4, and fully reviewed books first among equals.
