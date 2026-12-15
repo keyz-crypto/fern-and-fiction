@@ -23,7 +23,8 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 45
+    # Most runs take 35 to 45 minutes; a slow runner can take longer to boot the small-iPhone simulator.
+    timeout-minutes: 60
     env:
       # Secrets you add in the repo's Settings > Secrets and variables > Actions.
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -69,6 +70,8 @@ jobs:
       # Screenshots of each screen in day (light) and dusk (dark), for design review.
       # Download them from the run's Artifacts section, or: gh run download <run-id> -n screenshots
       - name: Capture screenshots
+        # A step limit inside the job's, so a slow run still uploads the screenshots it took.
+        timeout-minutes: 40
         run: |
           APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'FernFiction.app' -path '*iphonesimulator*' | head -1)
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
@@ -147,6 +150,7 @@ jobs:
           ls -la screenshots
 
       - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
