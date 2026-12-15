@@ -16,13 +16,15 @@ struct RootView: View {
     var refresh: (() async -> Void)? = nil
     @State private var villagePath: [Route] = []
     @State private var tab = "village"
+    @State private var quiz: QuizLaunch?
     private let screen = UserDefaults.standard.string(forKey: "screen") ?? ""
 
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack(path: $villagePath) {
                 VillageView(catalog: catalog, path: $villagePath,
-                            scrollTarget: ["map-end": "trail-end", "map-mid": "cottage-2"][screen])
+                            scrollTarget: ["map-end": "trail-end", "map-mid": "cottage-2"][screen],
+                            openQuiz: { quiz = QuizLaunch() })
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .cottage(let genre): CottageView(genre: genre, books: catalog.books(in: genre))
@@ -39,7 +41,7 @@ struct RootView: View {
             NavigationStack { LibraryView() }
                 .tabItem { Label("Library", systemImage: "bookmark") }
                 .tag("library")
-            NavigationStack { ProfileView(catalog: catalog, origin: origin) }
+            NavigationStack { ProfileView(catalog: catalog, origin: origin, openQuiz: { quiz = QuizLaunch() }) }
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag("profile")
         }
@@ -47,10 +49,13 @@ struct RootView: View {
         // Text without its own font (list rows, labelled values, empty states) reads in Libre Franklin too.
         .font(.reading(.body))
         .onAppear(perform: openLaunchScreen)
+        .sheet(item: $quiz) { launch in
+            QuizView(catalog: catalog, answers: launch.answers, showResults: launch.showResults)
+        }
     }
 
     /// Screenshot hook: `-screen village|village-door|map|map-end|map-mid|list|cottage|book|browse|browse-filters|
-    /// browse-filtered|feedback` opens that screen at launch.
+    /// browse-filtered|feedback|quiz|quiz-results|quiz-held` opens that screen at launch.
     private func openLaunchScreen() {
         switch screen {
         case "list": UserDefaults.standard.set("List", forKey: "villageMode")
@@ -60,10 +65,25 @@ struct RootView: View {
         case "browse", "browse-filters", "browse-filtered": tab = "browse"
         case "feedback": tab = "profile"
         case "village", "village-door": UserDefaults.standard.set("Wander", forKey: "villageMode")
+        case "quiz": quiz = QuizLaunch(answers: QuizAnswers())
+        // Answers no review is needed for, so the unreviewed sample shelf still shows picks and their reasons.
+        case "quiz-results":
+            quiz = QuizLaunch(answers: QuizAnswers(cottages: [.fantasy, .romantasy], era: .modern, seed: 1), showResults: true)
+        // A spice ceiling and a warning to avoid: on an unreviewed shelf, everything is held back for review.
+        case "quiz-held":
+            quiz = QuizLaunch(answers: QuizAnswers(cottages: [.romance, .romantasy], spiceCeiling: .mild,
+                                                   avoid: ["Sexual assault"], seed: 1), showResults: true)
         case "map", "map-end", "map-mid": UserDefaults.standard.set("Map", forKey: "villageMode")
         default: break
         }
     }
+}
+
+/// How to open the quiz sheet: with given answers (screenshots) or the remembered ones, at question 1 or the picks.
+struct QuizLaunch: Identifiable {
+    let id = UUID()
+    var answers: QuizAnswers? = nil
+    var showResults = false
 }
 
 /// A genre's cottage: its trail sign, then each book as a stop along the trail.
@@ -529,6 +549,9 @@ struct LibraryView: View {
 struct ProfileView: View {
     let catalog: Catalog
     var origin: CatalogStore.Origin = .sample
+    var openQuiz: () -> Void = {}
+    @State private var remembersQuiz = QuizMemory().remembers
+    @State private var hasQuizAnswers = QuizMemory().hasAnswers
     // Screenshot hook: `-screen feedback` opens the feedback form.
     @State private var showFeedback = UserDefaults.standard.string(forKey: "screen") == "feedback"
 
@@ -547,6 +570,30 @@ struct ProfileView: View {
                 Text("Sign in with Apple, Google or email is on the way.")
                     .foregroundStyle(Theme.inkSoft)
                     .listRowBackground(Theme.plate)
+            }
+            Section {
+                Button { openQuiz() } label: {
+                    Label(hasQuizAnswers ? "Retake the quiz" : "Take the quiz", systemImage: "signpost.right")
+                }
+                .listRowBackground(Theme.plate)
+                Toggle("Remember my answers", isOn: $remembersQuiz)
+                    .tint(Theme.accent)
+                    .listRowBackground(Theme.plate)
+                    .onChange(of: remembersQuiz) { _, on in
+                        QuizMemory().remembers = on
+                        hasQuizAnswers = QuizMemory().hasAnswers
+                    }
+                Button("Forget my quiz answers", role: .destructive) {
+                    QuizMemory().forget()
+                    hasQuizAnswers = false
+                }
+                .disabled(!hasQuizAnswers)
+                .listRowBackground(Theme.plate)
+            } header: {
+                Text("Quiz")
+            } footer: {
+                Text("Your answers stay on this phone, so the quiz opens with them next time. They're never sent anywhere.")
+                    .font(.reading(.footnote))
             }
             Section {
                 Button { showFeedback = true } label: {
@@ -568,6 +615,8 @@ struct ProfileView: View {
         .background(Theme.ground)
         .navigationTitle("Profile")
         .sheet(isPresented: $showFeedback) { FeedbackSheet(screen: "profile") }
+        // The quiz may have saved answers since this screen last drew.
+        .onAppear { hasQuizAnswers = QuizMemory().hasAnswers }
     }
 }
 

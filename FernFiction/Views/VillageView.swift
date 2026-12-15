@@ -8,6 +8,8 @@ struct VillageView: View {
     @AppStorage("lastCottage") private var lastCottage: String = ""
     /// Screenshot hook: an anchor to scroll the map to at launch ("trail-end" or "cottage-3").
     var scrollTarget: String? = nil
+    /// Opens the quiz ("Help me choose"); the signpost sits in the village's top bar in every view.
+    var openQuiz: () -> Void = {}
 
     enum Mode: String, CaseIterable { case wander = "Wander", map = "Map", list = "List" }
 
@@ -31,6 +33,11 @@ struct VillageView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 260)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: openQuiz) { Label("Help me choose", systemImage: "signpost.right") }
+                    .tint(Theme.accent)
+                    .accessibilityHint("A few questions, then a handful of books with why each was picked")
             }
         }
     }

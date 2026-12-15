@@ -49,7 +49,7 @@ struct SupabaseCatalog: CatalogSource {
     var transport: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) }
 
     /// The `Book` fields, in the view's column names.
-    static let columns = "id,title,author,year,genre,also_in,audience,isbn13,spice,warnings,cover_id,description,tags,description_source,google_cover_url"
+    static let columns = "id,title,author,year,genre,also_in,audience,isbn13,spice,warnings,cover_id,description,tags,description_source,google_cover_url,page_count"
 
     func request(offset: Int) -> URLRequest {
         var parts = URLComponents(url: config.url.appending(path: "rest/v1/catalog_books"), resolvingAgainstBaseURL: false)!

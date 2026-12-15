@@ -90,6 +90,8 @@ struct Book: Codable, Identifiable, Hashable {
     var descriptionSource: String? = nil
     /// Google Books' cover, sent only when no edition has an Open Library cover.
     var googleCoverURL: String? = nil
+    /// The shown edition's page count, for the quiz's length question. `nil` when no provider gives one.
+    var pageCount: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, title, author, year, genre, isbn13, spice, warnings, tags
@@ -99,6 +101,7 @@ struct Book: Codable, Identifiable, Hashable {
         case about = "description"
         case descriptionSource = "description_source"
         case googleCoverURL = "google_cover_url"
+        case pageCount = "page_count"
     }
 
     /// The cover image: Open Library's (medium, about 180 points wide), else Google Books', else none. Google's is
@@ -134,7 +137,7 @@ struct Book: Codable, Identifiable, Hashable {
 }
 
 extension Book {
-    /// `also_in`, `audience`, `cover_id`, `description`, `tags`, `description_source` and `google_cover_url` may be
+    /// `also_in`, `audience`, `cover_id`, `description`, `tags`, `description_source`, `google_cover_url` and `page_count` may be
     /// missing in older JSON (the bundled sample,
     /// a copy saved by an earlier version): no other cottages, audience unknown, no cover, no description, no tags.
     /// A cottage in `also_in` that this version of the app doesn't know is left out, not an error: the book still
@@ -155,6 +158,7 @@ extension Book {
                   about: try c.decodeIfPresent(String.self, forKey: .about),
                   tags: try c.decodeIfPresent([String].self, forKey: .tags) ?? [],
                   descriptionSource: try c.decodeIfPresent(String.self, forKey: .descriptionSource),
-                  googleCoverURL: try c.decodeIfPresent(String.self, forKey: .googleCoverURL))
+                  googleCoverURL: try c.decodeIfPresent(String.self, forKey: .googleCoverURL),
+                  pageCount: try c.decodeIfPresent(Int.self, forKey: .pageCount))
     }
 }
