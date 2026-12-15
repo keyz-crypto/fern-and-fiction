@@ -1,7 +1,8 @@
 # The quiz: questions, picks and "why this pick"
 
 **Status: approved by the owner as written, 15 Dec 2026** (the six decisions in section 9). DECISIONS.md points here.
-Not built yet; section 10 is the build plan.
+Built 15 Dec 2026: `FernFiction/Model/Quiz.swift` (rules, tested in `FernFictionTests/QuizTests.swift`) and
+`FernFiction/Views/QuizView.swift`. Readers get it once the Romance and Romantasy reviews are in (section 10).
 
 Phase 4 of the roadmap: a short quiz that hands a reader a few books per cottage, each with the reason it was picked.
 The gate: it works as a guest, and the reader can reset or turn off anything it remembers.
@@ -108,7 +109,8 @@ planned size.
 
 ## 8. Where it lives in the app
 
-- **Village:** a notice board by the path, "Help me choose", opens the quiz. The quiz screens use the app's own type and
+- **Village:** a signpost button, "Help me choose", in the village's top bar opens the quiz. It sits in the bar
+  rather than on the path so it's there in Wander, Map and List alike. The quiz screens use the app's own type and
   marks, with no emoji. VoiceOver reads each question and its choices, and Reduce Motion turns off the transitions.
 - **Results:** one section per cottage, each pick a row with its cover, title, author and why. Tapping one opens the
   book page.

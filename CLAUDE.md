@@ -36,6 +36,8 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | `FernFiction/Model/CatalogStore.swift` | Which catalog the app shows: Supabase `catalog_books` (REST, guest key, paged), the copy saved on the device, or the bundled sample. Config from Info.plist `SupabaseURL`/`SupabaseKey` (build settings; blank = sample) |
 | `FernFiction/Model/Catalog.swift` | Catalog with indexes built once at load; `search` folds case/accents (ß→ss); `ReaderSortKey` (strict total order) |
 | `FernFiction/Views/RootView.swift` | Tab shell (Village, Browse, Library, Profile), cottage screen, Browse, Book page, `FactRow`, `Unmapped` dashed outline |
+| `FernFiction/Model/Quiz.swift` | The quiz (QUIZ.md): `QuizAnswers` (must-match answers become a `BrowseFilter`), `Quiz.picks` (score, order, 5 per cottage, held-back counts), `QuizReason` (a pick's score is the sum of its reasons), `QuizMemory` (answers on the phone only) |
+| `FernFiction/Views/QuizView.swift` | Quiz sheet: one question per screen, `QuizResultsView` with why lines; opened from the village's "Help me choose" signpost and Profile |
 | `FernFiction/Model/Feedback.swift` | `FeedbackTopic`, `FeedbackNote` (validation matches the database; `attachments` lists everything sent), `SupabaseFeedback` (insert-only POST to `reader_feedback`) |
 | `FernFiction/Views/FeedbackSheet.swift` | The feedback form (Profile and book page); `feedbackSender` environment value, `nil` = share instead |
 | `FernFiction/Views/Village3D.swift` | Wander: the 3D village (swipe between cabins, tap to walk to the door), its SceneKit view and camera moves |
