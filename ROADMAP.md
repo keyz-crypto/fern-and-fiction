@@ -68,6 +68,7 @@ The village is built; nobody has used the catalog yet. Before more polish, put t
 - [ ] Readers found and given tester codes; someone to run the sessions (owner)
 - [x] Launch set picked: 163 books, ISBNs checked on Open Library (`admin/launch-set.tsv`, 14 Dec)
 - [x] Launch set imported to the hosted catalog and marked (15 Dec): 163 books, 31 in a second cottage
+- [x] Title fixes: reviewers correct Open Library titles with **Fix title** (`correct_title()`, survives re-imports); 11 launch-set titles corrected (15 Dec)
 - [ ] Launch set reviewed (at least the Romance and Romantasy cottages)
 - [ ] TestFlight build reading from Supabase: village, search (including moods and tropes), book pages
 - [ ] 5–10 readers use it for a week; ask how they actually choose a book (genre, mood, trope, "like X")
