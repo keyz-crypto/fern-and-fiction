@@ -39,6 +39,9 @@ review page. Running it again is safe.
 3. Books that still need a review are listed, launch-set books first. Pick spice, tick warnings (tick
    "Warnings reviewed" with nothing else ticked to record "None noted"), pick the audience, then **Save review**.
 
+4. If a title is wrong (casing, a missing "The", the series in the title), click **Fix title** under it. Fix only
+   the title as the book's cover gives it; the book keeps its link, and a re-import never puts the old title back.
+
 Each part can be saved on its own. Every save records who reviewed and when (`works.spice_reviewed_by`,
 `warnings_reviewed_by` and the `_at` times). Only people in `public.reviewers` can save; anyone else is refused
 by the database, whatever the page does.

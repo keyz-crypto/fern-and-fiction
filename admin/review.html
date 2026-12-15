@@ -35,6 +35,9 @@
   .book { background: var(--plate); border-radius: 2px; padding: 16px 20px; margin-bottom: 10px; }
   .book h2 { margin: 0; font-size: 19px; }
   .book .by { color: var(--ink-soft); font-size: 14px; }
+  .book .by button.quiet { font-size: 14px; padding: 2px 4px; }
+  .title-edit { margin-top: 8px; }
+  .title-edit p { margin: 8px 0 0; }
   .launch { display: inline-block; background: var(--marigold); color: var(--charcoal); font-size: 12px; font-weight: 700;
             padding: 1px 6px; border-radius: 2px; margin-left: 8px; vertical-align: 2px; }
   .row { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; margin-top: 12px; align-items: start; }
@@ -243,9 +246,34 @@ function bookForm(book) {
     setTimeout(load, 700);
   };
 
+  // Title fixes (wrong casing, a missing "The", the series in the title). Saved on their own through correct_title;
+  // a re-import never puts Open Library's title back. Updated in place, so other unsaved choices on the page stay.
+  const titleText = document.createTextNode(book.title);
+  const titleInput = el("input", { type: "text", value: book.title, maxLength: 300, ariaLabel: `Title of ${book.title}` });
+  const titleSaved = el("span", { className: "saved" });
+  const titleSave = el("button", { type: "button", textContent: "Save title" });
+  const titleCancel = el("button", { type: "button", className: "quiet", textContent: "Cancel" });
+  const titleEdit = el("div", { className: "title-edit", hidden: true }, titleInput, el("p", {}, titleSave, " ", titleCancel));
+  const titleOpen = el("button", { type: "button", className: "quiet", textContent: "Fix title" });
+  titleOpen.onclick = () => { titleEdit.hidden = false; titleOpen.hidden = true; titleInput.focus(); titleInput.select(); };
+  titleCancel.onclick = () => { titleEdit.hidden = true; titleOpen.hidden = false; titleInput.value = titleText.data; };
+  titleInput.onkeydown = (e) => { if (e.key === "Enter") titleSave.click(); if (e.key === "Escape") titleCancel.click(); };
+  titleSave.onclick = async () => {
+    titleSaved.textContent = "";
+    if (titleInput.value.trim() === titleText.data) { titleCancel.click(); return; }
+    titleSave.disabled = true;
+    const { data, error } = await db.rpc("correct_title", { p_slug: book.slug, p_title: titleInput.value });
+    titleSave.disabled = false;
+    if (error) { titleSaved.className = "error"; titleSaved.textContent = error.message; return; }
+    titleText.data = data; titleInput.value = data;
+    titleEdit.hidden = true; titleOpen.hidden = false;
+    titleSaved.className = "saved"; titleSaved.textContent = "Title saved";
+  };
+
   return el("article", { className: "book" },
-    el("h2", { textContent: book.title }, ...(book.launch_set ? [el("span", { className: "launch", textContent: "Launch set" })] : [])),
-    el("div", { className: "by", textContent: `${book.author ?? "Unknown author"} · ${book.genre_id}` }),
+    el("h2", {}, titleText, ...(book.launch_set ? [el("span", { className: "launch", textContent: "Launch set" })] : [])),
+    el("div", { className: "by" }, `${book.author ?? "Unknown author"} · ${book.genre_id} `, titleOpen, titleSaved),
+    titleEdit,
     el("div", { className: "row" }, el("span", {}, "Spice ", ...(book.needs_spice ? [todo("not yet")] : [])), spice),
     el("div", { className: "row" }, el("span", {}, "Warnings ", ...(book.needs_warnings ? [todo("not yet")] : [])), warn),
     el("div", { className: "row" }, el("span", {}, "Written for ", ...(book.needs_audience ? [todo("not yet")] : [])), audience),
