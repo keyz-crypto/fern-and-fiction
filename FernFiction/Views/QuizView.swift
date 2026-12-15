@@ -63,7 +63,7 @@ struct QuizView: View {
                         .font(.reading(.footnote, weight: 600))
                         .foregroundStyle(Theme.inkSoft)
                     Text(Self.titles[step])
-                        .font(.poster(34, relativeTo: .title))
+                        .font(.poster(34, relativeTo: .title1))
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
