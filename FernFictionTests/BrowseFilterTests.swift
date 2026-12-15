@@ -100,4 +100,26 @@ final class BrowseFilterTests: XCTestCase {
         XCTAssertEqual(names.count, 28)
         XCTAssertEqual(WarningVocabulary.all, names)
     }
+
+    /// Browse searches once with unreviewed books let in, then keeps the reviewed matches: the same list, in the same
+    /// order, as searching with the filter itself, for every sort.
+    func testOneWiderSearchGivesTheSameList() {
+        let books = [
+            book("a", year: 1990, spice: .high, warnings: ["War"]),
+            book("b", year: nil, spice: nil, warnings: nil),
+            book("c", year: 2020, spice: .noSpice, warnings: []),
+            book("d", year: 2001, audience: nil, spice: .mild, warnings: ["Cheating"]),
+            book("e", year: 1950, genre: .horror, spice: nil, warnings: []),
+        ]
+        let catalog = Catalog(books: books, isSample: false)
+        for sort in BrowseSort.allCases {
+            for filter in [BrowseFilter(sort: sort), BrowseFilter(spice: [.noSpice, .mild], sort: sort),
+                           BrowseFilter(leaveOut: ["War"], audience: .adult, sort: sort),
+                           BrowseFilter(cottages: [.horror], spice: [.high], showUnreviewed: true, sort: sort)] {
+                let direct = catalog.browse("", filter: filter)
+                let viaWider = catalog.browse("", filter: filter.withUnreviewed).filter(filter.matches)
+                XCTAssertEqual(viaWider.map(\.id), direct.map(\.id), "\(filter)")
+            }
+        }
+    }
 }

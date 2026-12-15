@@ -6,6 +6,7 @@ struct VillageView: View {
     @Binding var path: [Route]
     @AppStorage("villageMode") private var mode: Mode = .wander
     @AppStorage("lastCottage") private var lastCottage: String = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Screenshot hook: an anchor to scroll the map to at launch ("trail-end" or "cottage-3").
     var scrollTarget: String? = nil
     /// Opens the quiz from the "Help me choose" sign at the top of the village, in every view.
@@ -55,12 +56,22 @@ struct VillageView: View {
         .navigationTitle("Village")
         .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+            // Segment labels don't grow with Dynamic Type, so at accessibility sizes the switch becomes a menu, whose
+            // label and choices do.
             ToolbarItem(placement: .principal) {
-                Picker("View", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
+                if typeSize.isAccessibilitySize {
+                    Picker("View", selection: $mode) {
+                        ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Theme.accent)
+                } else {
+                    Picker("View", selection: $mode) {
+                        ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 260)
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 260)
             }
         }
     }

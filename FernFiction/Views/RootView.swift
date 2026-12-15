@@ -147,7 +147,10 @@ struct BrowseView: View {
     }
 
     var body: some View {
-        let results = catalog.browse(query, filter: filter)
+        // One search pass: the books that match once unreviewed ones are let in, then the reviewed matches among them.
+        // The wider list also says whether "Show books not yet reviewed" would list anything.
+        let candidates = catalog.browse(query, filter: filter.withUnreviewed)
+        let results = filter.showUnreviewed ? candidates : candidates.filter(filter.matches)
         let list = List {
             if let notice, query.isEmpty {
                 Label(notice, systemImage: "wifi.exclamationmark")
@@ -172,7 +175,7 @@ struct BrowseView: View {
                 .listRowBackground(Theme.plate)
             }
         }
-        .overlay { if results.isEmpty { empty } }
+        .overlay { if results.isEmpty { empty(unreviewedWouldMatch: !candidates.isEmpty) } }
         .scrollContentBackground(.hidden)
         .background(Theme.ground)
         .searchable(text: $query, prompt: "Title, author, mood or trope")
@@ -198,15 +201,9 @@ struct BrowseView: View {
         }
     }
 
-    /// Whether showing books not yet reviewed would list something.
-    private var unreviewedWouldMatch: Bool {
-        var wider = filter
-        wider.showUnreviewed = true
-        return !catalog.browse(query, filter: wider).isEmpty
-    }
-
-    /// Why nothing is listed, and the one change that would list something.
-    @ViewBuilder private var empty: some View {
+    /// Why nothing is listed, and the one change that would list something. `unreviewedWouldMatch`: showing books not
+    /// yet reviewed would list something.
+    @ViewBuilder private func empty(unreviewedWouldMatch: Bool) -> some View {
         if filter.needsReviews && !filter.showUnreviewed && unreviewedWouldMatch {
             ContentUnavailableView {
                 Label { Text("No reviewed books match").font(.poster(26, relativeTo: .title2)) }

@@ -64,6 +64,13 @@ struct BrowseFilter: Equatable {
 
     var isActive: Bool { count > 0 }
 
+    /// The same filter with books not yet reviewed let in: what `showUnreviewed` would list.
+    var withUnreviewed: BrowseFilter {
+        var wider = self
+        wider.showUnreviewed = true
+        return wider
+    }
+
     func matches(_ book: Book) -> Bool {
         if !cottages.isEmpty && cottages.isDisjoint(with: book.cottages) { return false }
         if filtersSpice {

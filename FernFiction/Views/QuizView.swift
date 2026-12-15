@@ -12,6 +12,9 @@ struct QuizView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var questionFocused: Bool
     @State private var rememberWarnings: Bool
+    @State private var confirmLeave = false
+    /// The answers the quiz opened with, to tell whether leaving would lose anything.
+    private let opening: QuizAnswers
     private let memory: QuizMemory
 
     static let questionCount = 7
@@ -19,7 +22,9 @@ struct QuizView: View {
     init(catalog: Catalog, answers: QuizAnswers? = nil, showResults: Bool = false, memory: QuizMemory = QuizMemory()) {
         self.catalog = catalog
         self.memory = memory
-        _answers = State(initialValue: answers ?? memory.load() ?? QuizAnswers())
+        let start = answers ?? memory.load() ?? QuizAnswers()
+        opening = start
+        _answers = State(initialValue: start)
         _step = State(initialValue: showResults ? Self.questionCount : 0)
         _rememberWarnings = State(initialValue: memory.remembersWarnings)
     }
@@ -38,12 +43,24 @@ struct QuizView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }.tint(Theme.accent)
+                    Button("Close") { if losesAnswers { confirmLeave = true } else { dismiss() } }
+                        .tint(Theme.accent)
+                        .confirmationDialog("Leave the quiz?", isPresented: $confirmLeave, titleVisibility: .visible) {
+                            Button("Leave and lose these answers", role: .destructive) { dismiss() }
+                            Button("Keep going", role: .cancel) {}
+                        } message: {
+                            Text("Answers are kept once you reach your picks.")
+                        }
                 }
             }
         }
         .font(.reading(.body))
+        // A swipe down mid-quiz would drop the answers without a word; it asks through Close instead.
+        .interactiveDismissDisabled(losesAnswers)
     }
+
+    /// Mid-quiz with answers that differ from the ones it opened with: closing now would lose them.
+    private var losesAnswers: Bool { step < Self.questionCount && answers.withoutSeed != opening.withoutSeed }
 
     private func go(to next: Int) {
         if next == Self.questionCount {
@@ -212,15 +229,18 @@ struct QuizView: View {
                     .tint(Theme.accent)
             }
             Spacer()
+            // The system's prominent button; plate-coloured text keeps contrast on marigold at dusk, where white fails.
             Button { go(to: step + 1) } label: {
                 Text(step == Self.questionCount - 1 ? "See my picks" : "Next")
                     .font(.reading(.body, weight: 700))
                     .foregroundStyle(Theme.plate)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 44)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 2))
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 32)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 2))
+            .controlSize(.large)
+            .tint(Theme.accent)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)

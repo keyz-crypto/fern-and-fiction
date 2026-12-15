@@ -109,6 +109,40 @@ jobs:
             # Walking up to the door (the hook stops before the cottage opens).
             WAIT=12 shoot "village-door-$mode" -screen village-door -lastCottage romance
           done
+          # The largest accessibility text size, in day mode: where fixed layouts clip.
+          xcrun simctl ui "$SIM_UDID" appearance light
+          xcrun simctl ui "$SIM_UDID" content_size accessibility-extra-extra-extra-large
+          WAIT=10 shoot "big-text-village" -screen village -lastCottage romance
+          shoot "big-text-map" -screen map
+          shoot "big-text-book" -screen book
+          shoot "big-text-browse-filters" -screen browse-filters
+          shoot "big-text-quiz" -screen quiz
+          shoot "big-text-quiz-results" -screen quiz-results
+          xcrun simctl ui "$SIM_UDID" content_size large
+          # The smallest current iPhone screen (iPhone SE, 375 x 667 points). Skipped if the runner can't make one.
+          RUNTIME=$(xcrun simctl list runtimes available -j | python3 -c '
+          import json, sys
+          ios = [r for r in json.load(sys.stdin)["runtimes"] if r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS")]
+          print(sorted(ios, key=lambda r: [int(p) for p in r["version"].split(".")])[-1]["identifier"] if ios else "")
+          ')
+          SE_UDID=$(xcrun simctl create "Small iPhone" "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" "$RUNTIME" 2>/dev/null || true)
+          if [ -n "$SE_UDID" ]; then
+            SIM_UDID=$SE_UDID
+            xcrun simctl boot "$SIM_UDID" 2>/dev/null || true
+            xcrun simctl bootstatus "$SIM_UDID" -b
+            xcrun simctl status_bar "$SIM_UDID" override --time 9:41 --batteryLevel 100 || true
+            xcrun simctl install "$SIM_UDID" "$APP"
+            for mode in light dark; do
+              xcrun simctl ui "$SIM_UDID" appearance "$mode"
+              WAIT=12 shoot "small-village-$mode" -screen village -lastCottage romance
+              shoot "small-map-$mode" -screen map
+              shoot "small-book-$mode" -screen book
+              shoot "small-quiz-$mode" -screen quiz
+              shoot "small-quiz-results-$mode" -screen quiz-results
+            done
+          else
+            echo "::warning::No iPhone SE simulator could be created; small-screen screenshots skipped"
+          fi
           ls -la screenshots
 
       - name: Upload screenshots

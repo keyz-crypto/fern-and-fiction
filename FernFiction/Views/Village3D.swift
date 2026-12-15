@@ -102,11 +102,12 @@ struct Village3DView: View {
 
     /// The eight trail blazes in walking order; the one you're at is underlined in marigold.
     private var trailStrip: some View {
-        HStack(spacing: 2) {
+        // Each blaze is a 44 pt tall target, 40 to 44 pt wide: eight fit across the smallest iPhone.
+        HStack(spacing: 0) {
             ForEach(Array(Genre.allCases.enumerated()), id: \.element) { i, g in
                 Button { walk(to: i) } label: {
                     BlazeView(blaze: g.blaze, size: 22, plated: false)
-                        .frame(width: 36, height: 34)
+                        .frame(minWidth: 40, maxWidth: 44, minHeight: 44)
                         .overlay(alignment: .bottom) {
                             if i == index {
                                 Capsule().fill(Theme.marigold).frame(width: 22, height: 4).padding(.bottom, 2)
@@ -118,7 +119,7 @@ struct Village3DView: View {
                 .accessibilityAddTraits(i == index ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 4)
         .modifier(SignPlate())
     }
 

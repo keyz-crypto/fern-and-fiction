@@ -87,6 +87,13 @@ struct QuizAnswers: Codable, Equatable {
     /// Fixes the order among equal picks for this run, so reopening the results doesn't reshuffle them.
     var seed: UInt64 = 0
 
+    /// These answers with the run's shuffle cleared, to compare what the reader chose.
+    var withoutSeed: QuizAnswers {
+        var copy = self
+        copy.seed = 0
+        return copy
+    }
+
     /// The cottages that get a section, in village order.
     var sections: [Genre] { cottages.isEmpty ? Genre.allCases : Genre.allCases.filter(cottages.contains) }
 
