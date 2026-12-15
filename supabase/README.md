@@ -9,12 +9,13 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 ## Importing books (Open Library)
 
 The `import-open-library` Edge Function takes up to 25 books per call, each an ISBN-13 and its home cottage, and
-imports the edition, work and authors from Open Library. Only the service role can call it; the app never does.
+imports the edition, work and authors from Open Library. Only a secret key can call it (`sb_secret_...`, or a legacy service_role key); the app never does. The JWT check
+is off for both import jobs (`config.jsonc`) because secret keys aren't JWTs; each job checks the key itself.
 
 ```sh
 supabase functions deploy import-open-library
 curl -X POST "$SUPABASE_URL/functions/v1/import-open-library" \
-  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+  -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" \
   -d '{"books":[{"isbn13":"9780441172719","genre":"sciFi"}]}'
 ```
 
@@ -40,7 +41,7 @@ API key restricted to it, then store it as a function secret. The key never goes
 supabase secrets set GOOGLE_BOOKS_API_KEY=your-key
 supabase functions deploy fill-from-google-books
 curl -X POST "$SUPABASE_URL/functions/v1/fill-from-google-books" \
-  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" -d '{"limit":25}'
+  -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" -d '{"limit":25}'
 ```
 
 Up to 40 editions per call, launch set first. An edition Google has nothing for is marked as asked and waits 30 days.

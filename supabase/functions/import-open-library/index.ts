@@ -1,11 +1,12 @@
 // import-open-library Edge Function: wires handler.ts to Open Library and the database.
 //
-// Call it with the service role key, never from the app:
+// Call it with a secret key (sb_secret_..., or the legacy service_role key), never from the app:
 //   curl -X POST "$SUPABASE_URL/functions/v1/import-open-library" \
-//     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+//     -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" \
 //     -d '{"books":[{"isbn13":"9780441172719","genre":"sciFi"}]}'
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { databaseKey, hasSecretKey, secretKeys } from "../_shared/keys.ts";
 import { makeHandler } from "./handler.ts";
 
 const OPEN_LIBRARY = "https://openlibrary.org";
@@ -14,8 +15,8 @@ const USER_AGENT = "FernFiction-import/0.1 (+https://github.com/keyz-crypto/fern
 const SPACING_MS = 350;
 
 const url = Deno.env.get("SUPABASE_URL")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+const keys = secretKeys((name) => Deno.env.get(name));
+const db = createClient(url, databaseKey((name) => Deno.env.get(name)), { auth: { persistSession: false } });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let lastRequest = 0;
@@ -45,18 +46,9 @@ async function openLibrary(path: string): Promise<unknown | null> {
   }
 }
 
-/** Compares in constant time, so the key can't be guessed from response timing. */
-function sameSecret(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
-
 Deno.serve(makeHandler({
   openLibrary,
-  isServiceRole: (req) => sameSecret(req.headers.get("Authorization") ?? "", `Bearer ${serviceKey}`),
+  isServiceRole: (req) => hasSecretKey(req, keys),
   async startRun() {
     const { data, error } = await db.from("import_runs").insert({ provider: "open_library" }).select("id").single();
     if (error) throw new Error(`could not start the import run: ${error.message}`);

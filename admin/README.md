@@ -25,8 +25,8 @@ cottage. 31 of them also stand in a second cottage (`also_in`). Each ISBN-13 was
 avoided where a standard edition exists. Change the list by editing the file; keep one book per line.
 
 To import it (owner, once): from the repo folder, in PowerShell,
-`powershell -ExecutionPolicy Bypass -File .\admin\import-launch-set.ps1`. It asks for the service_role key,
-imports every book, adds the second cottages, and marks the books as the launch set so they come first on the
+`powershell -ExecutionPolicy Bypass -File .\admin\import-launch-set.ps1`. It asks for the secret key
+(Project Settings › API Keys › Secret keys, `default`), imports every book, adds the second cottages, and marks the books as the launch set so they come first on the
 review page. Running it again is safe.
 
 ## Reviewing

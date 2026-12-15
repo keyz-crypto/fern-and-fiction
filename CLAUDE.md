@@ -116,7 +116,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 2. Supabase: project created, linked and migrated; `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` repo variables set
    (14 Dec); both import functions deployed (redeploy with `functions deploy <name> --remote=<ref>`, owner approves).
    Left: the first import: the launch set is picked (`admin/launch-set.tsv`, 163 books); the owner runs
-   `admin/import-launch-set.ps1` with the service_role key. The secret/service-role key never goes in GitHub, chat or the repo.
+   `admin/import-launch-set.ps1` with the default secret key (this project has no legacy keys; the import jobs
+   accept `sb_secret_` keys and run with verify_jwt off, checking the key themselves in `functions/_shared/keys.ts`). The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
    Then set up the review page (admin/README.md): email-code template, add each reviewer (the warning terms are seeded).
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.

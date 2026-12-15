@@ -2,20 +2,21 @@
 //
 // Needs a Google Books API key in the function's secrets (Google allows no requests without one):
 //   npx -y supabase@3.6.0 secrets set GOOGLE_BOOKS_API_KEY=...
-// Call it with the service role key, never from the app:
+// Call it with a secret key (sb_secret_..., or the legacy service_role key), never from the app:
 //   curl -X POST "$SUPABASE_URL/functions/v1/fill-from-google-books" \
-//     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" -d '{"limit":25}'
+//     -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" -d '{"limit":25}'
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { databaseKey, hasSecretKey, secretKeys } from "../_shared/keys.ts";
 import { type Gap, makeHandler, QuotaError } from "./handler.ts";
 
 const GOOGLE_BOOKS = "https://www.googleapis.com/books/v1/volumes";
 const SPACING_MS = 250;
 
 const url = Deno.env.get("SUPABASE_URL")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const keys = secretKeys((name) => Deno.env.get(name));
 const apiKey = Deno.env.get("GOOGLE_BOOKS_API_KEY") ?? "";
-const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+const db = createClient(url, databaseKey((name) => Deno.env.get(name)), { auth: { persistSession: false } });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let lastRequest = 0;
@@ -47,18 +48,9 @@ async function googleBooks(isbn13: string): Promise<unknown> {
   }
 }
 
-/** Compares in constant time, so the key can't be guessed from response timing. */
-function sameSecret(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
-
 const handler = makeHandler({
   googleBooks,
-  isServiceRole: (req) => sameSecret(req.headers.get("Authorization") ?? "", `Bearer ${serviceKey}`),
+  isServiceRole: (req) => hasSecretKey(req, keys),
   async gaps(limit) {
     const { data, error } = await db.rpc("google_books_gaps", { p_limit: limit });
     if (error) throw new Error(`could not list gaps: ${error.message}`);

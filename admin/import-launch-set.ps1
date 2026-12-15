@@ -3,8 +3,9 @@
 # Run it yourself, from the repo folder, in PowerShell:
 #   powershell -ExecutionPolicy Bypass -File .\admin\import-launch-set.ps1
 # (-ExecutionPolicy Bypass applies to this one run only; Windows blocks unsigned scripts by default.)
-# It asks for the service_role key (Supabase dashboard > Project Settings > API Keys > Legacy API keys >
-# service_role, the long "eyJ..." key). The key is only held in memory for this run: never save it in a file.
+# It asks for a secret key: Supabase dashboard > Project Settings > API Keys > Secret keys, the "default" key
+# (starts with sb_secret_). The legacy service_role key ("eyJ...") works too. The key is only held in memory for
+# this run: never save it in a file.
 #
 # Safe to run again: the importer merges books it already holds and never overwrites curated fields.
 
@@ -15,10 +16,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$secure = Read-Host "Paste the service_role key (input is hidden)" -AsSecureString
+$secure = Read-Host "Paste the secret key (input is hidden)" -AsSecureString
 $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 if (-not $key) { throw "No key given." }
-$headers = @{ Authorization = "Bearer $key"; apikey = $key; "Content-Type" = "application/json" }
+# New secret keys (sb_secret_...) are not JWTs: they go in apikey only. The legacy service_role JWT also goes as the
+# bearer token, which the database API needs for it.
+$headers = @{ apikey = $key; "Content-Type" = "application/json" }
+if (-not $key.StartsWith("sb_")) { $headers.Authorization = "Bearer $key" }
 
 $rows = Import-Csv -Path $List -Delimiter "`t" -Encoding UTF8
 Write-Host "$($rows.Count) books in $List"
@@ -38,7 +42,7 @@ for ($i = 0; $i -lt $requests.Count; $i += 25) {
       -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 160
   } catch {
     Write-Host "  The import call failed: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "  403 means the key is not the service_role key. Nothing after this batch was sent." -ForegroundColor Red
+    Write-Host "  403 means that is not a secret key for this project. Nothing after this batch was sent." -ForegroundColor Red
     exit 1
   }
   foreach ($r in $res.results) {

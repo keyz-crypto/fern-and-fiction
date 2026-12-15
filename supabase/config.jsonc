@@ -467,6 +467,13 @@
     // },
   },
 
+  // The import jobs are called with a secret key, which is not a JWT, so the platform's JWT check is off for them.
+  // Each checks the key itself (functions/_shared/keys.ts) and refuses everyone else.
+  "functions": {
+    "import-open-library": { "verify_jwt": false },
+    "fill-from-google-books": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
