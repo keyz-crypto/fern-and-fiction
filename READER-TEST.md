@@ -64,7 +64,7 @@ Tell each reader this before they start, and get an OK in writing (a message is 
 - What it doesn't send: no name, email, location, device ID or usage tracking. The app has no analytics.
 - The sessions are notes, not recordings, unless they agree to a recording.
 - Quotes may be used inside the team, without their name.
-- Their feedback is deleted 90 days after the test ends (section 8). They can ask for theirs to be deleted sooner.
+- Each note they send is deleted automatically 90 days after it was sent. They can ask for theirs to be deleted sooner.
 
 ## 5. The week
 
@@ -159,7 +159,7 @@ Counts are out of the readers who finished the week.
 1. **Within 2 days:** one line per reader in the sheet below, then the themes that came up for 3 or more readers.
 2. Apply the rules in section 7, and record each result in DECISIONS.md with the date.
 3. Fix-list items go into ROADMAP.md before Phase 4.
-4. **90 days after the test ends:** delete the feedback (`delete from reader_feedback;`) and your tester-code list.
+4. **90 days after the test ends:** delete your tester-code list. The notes delete themselves: a nightly job removes each one 90 days after it was sent (`public.delete_old_reader_feedback`).
 
 ### Notes sheet (one per reader)
 
