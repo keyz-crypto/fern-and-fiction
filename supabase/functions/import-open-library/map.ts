@@ -179,13 +179,21 @@ export function workKeyOf(edition: OLEdition): string {
   return id;
 }
 
-/** Author keys in credit order: the work's list, else the edition's. */
+/**
+ * Author keys in credit order. Open Library work records sometimes list an audiobook narrator, a translator or an
+ * illustrator as an author (The Name of the Wind lists its illustrator), and editions add editors and the writers
+ * of introductions. So: the work's authors that this edition also credits; when it credits none of them (it lists
+ * no authors, or points to a duplicate author record), only the work's first author, because a missing co-author is
+ * better than a wrong one. A work with no authors falls back to the edition's list.
+ */
 export function authorKeysOf(work: OLWork, edition: OLEdition): string[] {
-  const fromWork = (work.authors ?? []).map((a) => a.author?.key);
-  const keys = (fromWork.length > 0 ? fromWork : (edition.authors ?? []).map((a) => a.key))
-    .map((k) => keyId(k, "A"))
-    .filter((k): k is string => k !== null);
-  return [...new Set(keys)];
+  const ids = (keys: (string | undefined)[]) =>
+    [...new Set(keys.map((k) => keyId(k, "A")).filter((k): k is string => k !== null))];
+  const fromWork = ids((work.authors ?? []).map((a) => a.author?.key));
+  const fromEdition = ids((edition.authors ?? []).map((a) => a.key));
+  if (fromWork.length === 0) return fromEdition;
+  const credited = fromWork.filter((k) => fromEdition.includes(k));
+  return credited.length > 0 ? credited : fromWork.slice(0, 1);
 }
 
 /**

@@ -100,6 +100,32 @@ Deno.test("missing edition details stay missing", async () => {
   });
 });
 
+// Author lists as Open Library had them on 14 Dec 2026 for books in admin/launch-set.tsv.
+Deno.test("authors: only people the edition credits, never narrators, translators, illustrators or editors", () => {
+  const work = (...keys: string[]) =>
+    ({ key: "/works/OL1W", authors: keys.map((k) => ({ author: { key: `/authors/${k}` } })) }) as OLWork;
+  const edition = (...keys: string[]) =>
+    ({ key: "/books/OL1M", authors: keys.map((k) => ({ key: `/authors/${k}` })) }) as OLEdition;
+
+  // The Name of the Wind: the work adds the illustrator; the edition credits Patrick Rothfuss alone.
+  assertEquals(authorKeysOf(work("OL2830895A", "OL9118672A"), edition("OL2830895A")), ["OL2830895A"]);
+  // Jane Eyre: the edition adds an editor; the work credits Charlotte Brontë alone.
+  assertEquals(authorKeysOf(work("OL113362A"), edition("OL113362A", "OL8548181A")), ["OL113362A"]);
+  // Twin Crowns: two real authors, credited by both; the work's order wins.
+  assertEquals(
+    authorKeysOf(work("OL7614642A", "OL7635160A"), edition("OL7635160A", "OL7614642A")),
+    ["OL7614642A", "OL7635160A"],
+  );
+  // Get a Life, Chloe Brown: the work adds the audiobook narrator and the edition lists nobody: first author only.
+  assertEquals(authorKeysOf(work("OL7741087A", "OL7920548A"), edition()), ["OL7741087A"]);
+  // The Hating Game: the edition points to a duplicate author record: the work's author.
+  assertEquals(authorKeysOf(work("OL7609060A"), edition("OL7634007A")), ["OL7609060A"]);
+  // A work with no authors: the edition's list.
+  assertEquals(authorKeysOf(work(), edition("OL1A", "OL2A")), ["OL1A", "OL2A"]);
+  // Repeated and malformed keys are dropped.
+  assertEquals(authorKeysOf(work("OL1A", "OL1A", "nonsense"), edition("OL1A")), ["OL1A"]);
+});
+
 Deno.test("ISBNs", () => {
   assertEquals(cleanIsbn13("978-0-306-40615-7"), "9780306406157");
   assertEquals(cleanIsbn13("9780306406158"), null);

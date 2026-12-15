@@ -22,6 +22,10 @@ Re-running is safe: a book already held is merged, gaps are filled, nothing stor
 (cottage, spice, warnings, audience) are never touched. Each call is one row in `import_runs`; the response lists
 what happened to every book.
 
+Authors are the work's authors that the imported edition also credits. Open Library work records sometimes list an
+audiobook narrator, translator or illustrator as an author; editions don't. When the edition credits none of the
+work's authors, only the work's first author is kept: a missing co-author is better than a wrong one.
+
 ## Filling gaps (Google Books)
 
 The `fill-from-google-books` Edge Function asks the database which books we already hold still miss a description,
