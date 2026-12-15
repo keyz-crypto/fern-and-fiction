@@ -18,7 +18,15 @@ $ErrorActionPreference = "Stop"
 
 $secure = Read-Host "Paste the secret key (input is hidden)" -AsSecureString
 $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+$key = "$key".Trim()
 if (-not $key) { throw "No key given." }
+if ($key.StartsWith("sb_publishable_")) {
+  throw "That is the publishable key. Copy the one under 'Secret keys' (named default, starts with sb_secret_)."
+}
+if (-not ($key.StartsWith("sb_secret_") -or $key.StartsWith("eyJ"))) {
+  throw "That doesn't look like a secret key: it should start with sb_secret_. Copy it with the Copy button."
+}
+Write-Host ("Key accepted locally: starts with {0}, {1} characters." -f $key.Substring(0, 10), $key.Length)
 # New secret keys (sb_secret_...) are not JWTs: they go in apikey only. The legacy service_role JWT also goes as the
 # bearer token, which the database API needs for it.
 $headers = @{ apikey = $key; "Content-Type" = "application/json" }
@@ -42,6 +50,7 @@ for ($i = 0; $i -lt $requests.Count; $i += 25) {
       -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 160
   } catch {
     Write-Host "  The import call failed: $($_.Exception.Message)" -ForegroundColor Red
+    if ($_.ErrorDetails.Message) { Write-Host "  Server said: $($_.ErrorDetails.Message)" -ForegroundColor Red }
     Write-Host "  403 means that is not a secret key for this project. Nothing after this batch was sent." -ForegroundColor Red
     exit 1
   }
@@ -53,16 +62,27 @@ for ($i = 0; $i -lt $requests.Count; $i += 25) {
 
 # Mark every imported book as part of the launch set.
 $all = @($slugs.Values | Sort-Object -Unique)
+$marked = 0
 for ($i = 0; $i -lt $all.Count; $i += 50) {
   $part = $all[$i..([Math]::Min($i + 49, $all.Count - 1))]
   $filter = [Uri]::EscapeDataString("in.(" + (($part | ForEach-Object { '"' + $_ + '"' }) -join ",") + ")")
-  Invoke-RestMethod -Method Patch -Uri "$ProjectUrl/rest/v1/works?slug=$filter" -Headers ($headers + @{ Prefer = "return=minimal" }) `
-    -Body '{"launch_set":true}' | Out-Null
+  try {
+    # return=representation sends back the rows changed, so the count below is what the database actually marked.
+    $changed = Invoke-RestMethod -Method Patch -Uri "$ProjectUrl/rest/v1/works?slug=$filter&select=slug" `
+      -Headers ($headers + @{ Prefer = "return=representation" }) -Body '{"launch_set":true}'
+    $marked += @($changed).Count
+  } catch {
+    Write-Host "  Marking the launch set failed: $($_.Exception.Message)" -ForegroundColor Red
+    if ($_.ErrorDetails.Message) { Write-Host "  Server said: $($_.ErrorDetails.Message)" -ForegroundColor Red }
+  }
 }
 
 $key = $null
 Write-Host ""
-Write-Host "Imported $($slugs.Count) of $($rows.Count) books; $($all.Count) marked as the launch set." -ForegroundColor Green
+Write-Host "Imported $($slugs.Count) of $($rows.Count) books; the database marked $marked as the launch set." -ForegroundColor Green
+if ($marked -lt $all.Count) {
+  Write-Host "Only $marked of $($all.Count) books were marked as the launch set." -ForegroundColor Yellow
+}
 if ($problems.Count -gt 0) {
   Write-Host "Not imported:" -ForegroundColor Yellow
   $problems | ForEach-Object { Write-Host "  $_" }
