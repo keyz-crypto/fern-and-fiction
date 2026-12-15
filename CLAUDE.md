@@ -120,6 +120,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
    themselves in `functions/_shared/keys.ts`. Read-only checks: `db query --remote --read-only "..."`; writes need
    `--yes` and the owner's OK. The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
+   Review page set up (15 Dec): the owner is the first reviewer and has signed in; the 163 launch-set books are listed.
+   Other reviewers: owner creates their account (email + password), then add their `reviewers` row.
    Then set up the review page (admin/README.md): reviewers sign in with email and password (the built-in email
    sender can't send codes); add each reviewer's account and their `reviewers` row (the warning terms are seeded).
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.
