@@ -78,6 +78,7 @@ The village is built; nobody has used the catalog yet. Before more polish, put t
 
 ### Phase 4 · Discovery and recommendations
 Quiz, 5 picks per cottage, personalization, Trending, Surprise Me.
+- [ ] Quiz plan approved: [QUIZ.md](QUIZ.md) (drafted 15 Dec: questions, scoring, "why this pick", unreviewed books, no moods until the reader test)
 
 **Gate:** quiz works as a guest; personalization can be reset or turned off.
 

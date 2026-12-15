@@ -22,7 +22,7 @@ The ten "your decision" items from the roadmap whiteboard, plus the ones already
 |---|---|---|---|
 | 3 | Who reviews spice and warnings | **Open: needs your answer.** You, plus 1–3 trusted readers you recruit, working from `review_queue`, with a written rubric for each spice level and a fixed warning list | The launch set is ~25–50 hours of reviewing; it needs an owner and a rubric so reviews agree |
 | — | Business model | Free app. Income from Bookshop.org affiliate links on buy buttons; library links always shown next to them and never hidden. Later, maybe an optional supporter tip. No ads, no selling data | Matches "legitimate links only" and "reader in charge"; costs at launch are small (Apple $99/year, Supabase free tier, a domain). Decide before Phase 6, which builds the buy links |
-| 4 | Quiz questions and scoring | 6–8 questions mapping to genre, mood and spice tolerance; drafted in Phase 4 | Better decided against the real catalog |
+| 4 | Quiz questions and scoring | Drafted in [QUIZ.md](QUIZ.md) (15 Dec), awaiting approval: 7 questions on cottages, spice, warnings, audience, length, era and "a book you loved"; no mood question until the reader test | Better decided against the real catalog |
 | 4 | Recommendation weights | Genre match, mood tags, spice tolerance, popularity; each pick says why | Simple and explainable first, tuned later |
 | 4 | Trending time window | Last 7 days of in-app saves and views | Uses only our own data |
 | 6 | Affiliate programs (optional, later) | Bookshop.org affiliate; library links via Libby/WorldCat search | Apple allows outside links for physical books |

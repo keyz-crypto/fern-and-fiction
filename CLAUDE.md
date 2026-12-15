@@ -22,6 +22,7 @@ page with honest spice and content-warning status ("Not yet reviewed", never "no
 | DECISIONS.md | Phase 0 decisions (data sources, Supabase, taxonomy...), each Proposed or Decided |
 | DESIGN.md | The Trailhead Map design system: six inks, two fonts, components, and taste rules the owner set. Binding for UI work |
 | READER-TEST.md | The reader test: who, consent, Day 0 tasks, exit interview, decision rules (approved 14 Dec), how to read the feedback |
+| QUIZ.md | The quiz plan: questions, scoring, "why this pick", unreviewed books, where it lives (draft 15 Dec, awaiting approval) |
 | INVARIANTS.md | Layout and data invariants with proofs, the tests that check them, and every counterexample found |
 | `.impeccable/` | Design tokens sidecar (`design.json`), the village surface brief, saved audit reports |
 | `design/` | Contact sheets of the latest simulator screenshots (`draft-day.png`, `draft-dusk.png`, `draft-seasons.png`) |
