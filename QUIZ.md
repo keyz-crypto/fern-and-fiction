@@ -69,10 +69,13 @@ Done on the phone, from the catalog the app already keeps for offline use. Nothi
    | Like your book: spice within one level | 1 |
 
    A missing page count scores 0 for length: neither a match nor a mismatch.
-3. **Order:** score first; among equals, fully reviewed books first, then a shuffle that is fixed for this quiz run. So
-   "Show me others" gives a fresh set, but reopening the results doesn't reshuffle them.
+3. **Order:** score first; among equals, fully reviewed books first, then a shuffle that is fixed for this quiz run,
+   so reopening the results doesn't reshuffle them.
 4. **Cut:** up to 5 per chosen cottage. The book you loved is never picked back to you. A book standing in two chosen
    cottages appears once, under its home cottage.
+5. **Draws:** when the last places go to books that fit exactly as well as others left out, those places are a random
+   draw, and the cottage says so: "47 Romance books fit your answers equally well. These 5 are a random handful of
+   them." "Show 5 others" in that cottage pages through every tied book; higher-scoring picks keep their places.
 
 ## 5. "Why this pick"
 
@@ -109,13 +112,16 @@ planned size.
 
 ## 8. Where it lives in the app
 
-- **Village:** a signpost button, "Help me choose", in the village's top bar opens the quiz. It sits in the bar
-  rather than on the path so it's there in Wander, Map and List alike. The quiz screens use the app's own type and
+- **Village:** a "Help me choose" sign with its words on it, at the top of the village in Wander, Map and List,
+  opens the quiz. The quiz screens use the app's own type and
   marks, with no emoji. VoiceOver reads each question and its choices, and Reduce Motion turns off the transitions.
 - **Results:** one section per cottage, each pick a row with its cover, title, author and why. Tapping one opens the
   book page.
-- **Memory:** answers are saved on the phone only, so the quiz opens with your last answers. Profile gets "Retake the
-  quiz" and "Forget my quiz answers", and a switch to turn remembering off. No account, no server, no analytics.
+- **Memory:** answers are saved on the phone only, so the quiz opens with your last answers. Warnings to avoid are
+  the exception: they can say what a reader has lived through, and anyone opening the quiz on that phone would see
+  them, so they're kept only when the reader turns on "Remember these on this phone" in question 3. Profile gets
+  "Retake the quiz" and "Forget my quiz answers", and a switch to turn remembering off. No account, no server, no
+  analytics.
 
 ## 9. Decisions (approved 15 Dec 2026)
 
