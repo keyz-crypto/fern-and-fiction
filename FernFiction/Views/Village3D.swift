@@ -62,6 +62,7 @@ struct Village3DView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .modifier(SignPlate())
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(.top, 8)
             }
         }
@@ -80,8 +81,8 @@ struct Village3DView: View {
                 Spacer()
                 Button(action: enter) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("Go in").font(.poster(24, relativeTo: .headline))
-                        Text(countText).font(.reading(.subheadline))
+                        Text("Go in").font(.poster(24, relativeTo: .headline)).lineLimit(1).fixedSize()
+                        Text(countText).font(.reading(.subheadline)).lineLimit(1)
                     }
                     .foregroundStyle(Theme.charcoal)
                     .padding(.horizontal, 18)
@@ -97,6 +98,7 @@ struct Village3DView: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .disabled(entering)
     }
 

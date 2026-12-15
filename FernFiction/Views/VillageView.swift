@@ -33,7 +33,11 @@ struct VillageView: View {
                         Image(systemName: "signpost.right").font(.reading(.body, weight: 700))
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Help me choose").font(.poster(22, relativeTo: .headline))
-                            Text("A few questions, then books with why").font(.reading(.caption1, weight: 500))
+                            // At accessibility sizes the sign keeps only its name, so it doesn't cover the
+                            // village; VoiceOver reads the same line as its hint.
+                            if !typeSize.isAccessibilitySize {
+                                Text("A few questions, then books with why").font(.reading(.caption1, weight: 500))
+                            }
                         }
                     }
                     .foregroundStyle(Theme.charcoal)
@@ -44,6 +48,7 @@ struct VillageView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Help me choose")
                 .accessibilityHint("A few questions, then a handful of books with why each was picked")
@@ -464,6 +469,7 @@ struct ValleyBackdrop: View {
 /// The poster header set into the sky.
 struct PosterHeader: View {
     let valley: Valley
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -471,10 +477,12 @@ struct PosterHeader: View {
                 .font(.poster(60))
                 .foregroundStyle(valley.title)
                 .accessibilityAddTraits(.isHeader)
-            Text("Eight trails, one for every kind of reader. Pick a cottage to see its books.")
-                .font(.reading(.subheadline, weight: 500))
-                .foregroundStyle(valley.title.opacity(0.85))
-                .frame(maxWidth: 250, alignment: .leading)
+            if !typeSize.isAccessibilitySize {
+                Text("Eight trails, one for every kind of reader. Pick a cottage to see its books.")
+                    .font(.reading(.subheadline, weight: 500))
+                    .foregroundStyle(valley.title.opacity(0.85))
+                    .frame(maxWidth: 250, alignment: .leading)
+            }
         }
         .padding(.top, 96)
     }
@@ -538,6 +546,7 @@ struct CottageMarker: View {
 struct Signboard: View {
     let genre: Genre
     let count: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Signs stay oat with charcoal lettering in both modes. The routed line is charcoal too.
     static let fill = Theme.oat
@@ -550,7 +559,7 @@ struct Signboard: View {
                 Text(genre.name)
                     .font(.poster(22, relativeTo: .headline))
                     .foregroundStyle(Theme.charcoal)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     .minimumScaleFactor(0.7)
                 Text(count == 1 ? "1 book" : "\(count) books")
                     .font(.reading(.caption1, weight: 500))
@@ -561,6 +570,7 @@ struct Signboard: View {
         .padding(.vertical, 9)
         .frame(minHeight: 44)
         .modifier(SignPlate())
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .background(GeometryReader { Color.clear.preference(key: BoardHeightKey.self, value: $0.size.height) })
     }
 }

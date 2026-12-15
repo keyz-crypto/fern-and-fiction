@@ -58,6 +58,7 @@ struct FilterSheet: View {
     /// How many books a filter leaves, with the current search.
     let count: (BrowseFilter) -> Int
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -137,13 +138,32 @@ struct FilterSheet: View {
                     Button("Reset") { filter = BrowseFilter() }
                         .disabled(filter == BrowseFilter())
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    let n = count(filter)
-                    Button(n == 1 ? "Show 1 book" : "Show \(n) books") { dismiss() }
+                // At accessibility sizes the two bar buttons grow into each other, so the count button
+                // moves to a full-width button under the form.
+                if !typeSize.isAccessibilitySize {
+                    ToolbarItem(placement: .confirmationAction) { showButton }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if typeSize.isAccessibilitySize {
+                    showButton
+                        .font(.reading(.body, weight: 600))
+                        .frame(maxWidth: .infinity)
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.roundedRectangle(radius: 2))
+                        .controlSize(.large)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(Theme.ground)
                 }
             }
             .tint(Theme.accent)
         }
+    }
+
+    private var showButton: some View {
+        let n = count(filter)
+        return Button(n == 1 ? "Show 1 book" : "Show \(n) books") { dismiss() }
     }
 
     private func heading(_ text: String) -> some View {
@@ -162,6 +182,8 @@ struct FilterSheet: View {
                 mark()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label).font(.reading(.body)).foregroundStyle(Theme.ink)
+                        .lineLimit(label.contains(" ") ? nil : 1)
+                        .minimumScaleFactor(0.7)
                     if let detail {
                         Text(detail).font(.reading(.subheadline)).foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
