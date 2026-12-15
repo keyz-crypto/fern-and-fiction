@@ -21,3 +21,6 @@ xcuserdata/
 .impeccable/mocks/
 .impeccable/review/
 .impeccable/config.local.json
+
+# design checker output
+.taste-skill/
