@@ -354,7 +354,7 @@ struct QuizResultsView: View {
                         }
                         .frame(minHeight: 44)
                     }
-                    .listRowBackground(Theme.oat.opacity(0.35))
+                    .listRowBackground(Theme.plate)
                 }
             }
             Section {
@@ -383,9 +383,9 @@ private struct PickRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(pick.reasons, id: \.text) { reason in
                         Label { Text(reason.text) } icon: {
-                            Image(systemName: reason.points > 0 ? "plus" : "checkmark")
+                            Image(systemName: reason.points > 0 ? "plus" : reason.fits ? "checkmark" : "minus")
                         }
-                        .labelStyle(ReasonLabelStyle())
+                        .labelStyle(ReasonLabelStyle(fits: reason.fits))
                     }
                 }
                 .padding(.top, 4)
@@ -404,12 +404,15 @@ private struct PickRow: View {
     }
 }
 
+/// Plus: earned points. Tick: meets an answer. Dash, in the softer ink: a plain fact that doesn't (or isn't known).
 private struct ReasonLabelStyle: LabelStyle {
+    let fits: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            configuration.icon.font(.reading(.caption1, weight: 700)).foregroundStyle(Theme.trail)
+            configuration.icon.font(.reading(.caption1, weight: 700)).foregroundStyle(fits ? Theme.trail : Theme.inkSoft)
                 .accessibilityHidden(true)
-            configuration.title.font(.reading(.footnote)).foregroundStyle(Theme.ink)
+            configuration.title.font(.reading(.footnote)).foregroundStyle(fits ? Theme.ink : Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

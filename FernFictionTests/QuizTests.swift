@@ -147,9 +147,11 @@ final class QuizTests: XCTestCase {
         let unknown = Quiz.reasons(for: book("u", year: nil, pages: nil), answers: answers, loved: nil)
         XCTAssertEqual(unknown.dropFirst().map(\.text), ["Length unknown", "Year first published unknown"])
         XCTAssertEqual(unknown.dropFirst().map(\.points), [0, 0])
+        XCTAssertEqual(unknown.dropFirst().map(\.fits), [false, false], "an unknown is never shown as a fit")
         let mismatch = Quiz.reasons(for: book("m", year: 2001, pages: 600), answers: answers, loved: nil)
         XCTAssertEqual(mismatch.dropFirst().map(\.text), ["600 pages", "First published 2001"])
         XCTAssertEqual(mismatch.dropFirst().map(\.points), [0, 0])
+        XCTAssertEqual(mismatch.dropFirst().map(\.fits), [false, false], "a mismatch is never shown as a fit")
     }
 
     /// Up to five per cottage, never padded; a book standing in two chosen cottages appears once, under its home.

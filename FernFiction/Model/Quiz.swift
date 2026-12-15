@@ -106,6 +106,9 @@ struct QuizAnswers: Codable, Equatable {
 struct QuizReason: Equatable {
     let text: String
     var points = 0
+    /// False for a plain fact that doesn't meet an answer (a mismatch, or something unknown or unreviewed), so it
+    /// is never shown with a tick.
+    var fits = true
 }
 
 struct QuizPick: Identifiable, Equatable {
@@ -215,32 +218,34 @@ enum Quiz {
 
         if let ceiling = answers.spiceCeiling, ceiling != .explicit {
             let asked = ceiling == .noSpice ? "you asked for none" : "you said up to \(ceiling.name.lowercased())"
-            out.append(QuizReason(text: book.spice.map { "Spice: \($0.name) (\(asked))" } ?? "Spice not yet reviewed"))
+            out.append(QuizReason(text: book.spice.map { "Spice: \($0.name) (\(asked))" } ?? "Spice not yet reviewed", fits: book.spice != nil))
         }
         if !answers.avoid.isEmpty {
-            out.append(QuizReason(text: book.warnings == nil ? "Warnings not yet reviewed" : "None of the warnings you avoid"))
+            out.append(QuizReason(text: book.warnings == nil ? "Warnings not yet reviewed" : "None of the warnings you avoid",
+                                  fits: book.warnings != nil))
         }
         if let audience = answers.audience {
             out.append(QuizReason(text: book.audience == nil ? "Audience not yet reviewed"
-                                                             : "Written for \(audience == .adult ? "adults" : "young adults") (as you asked)"))
+                                                             : "Written for \(audience == .adult ? "adults" : "young adults") (as you asked)",
+                                  fits: book.audience != nil))
         }
 
         if let length = answers.length {
             if let pages = book.pageCount {
                 let match = QuizLength.of(pages: pages) == length
                 out.append(QuizReason(text: match ? "\(pages) pages, \(length.described)" : "\(pages) pages",
-                                      points: match ? Points.length : 0))
+                                      points: match ? Points.length : 0, fits: match))
             } else {
-                out.append(QuizReason(text: "Length unknown"))
+                out.append(QuizReason(text: "Length unknown", fits: false))
             }
         }
         if let era = answers.era {
             if let year = book.year {
                 let match = QuizEra.of(year: year) == era
                 out.append(QuizReason(text: match ? "First published \(year), \(era.described)" : "First published \(year)",
-                                      points: match ? Points.era : 0))
+                                      points: match ? Points.era : 0, fits: match))
             } else {
-                out.append(QuizReason(text: "Year first published unknown"))
+                out.append(QuizReason(text: "Year first published unknown", fits: false))
             }
         }
 
