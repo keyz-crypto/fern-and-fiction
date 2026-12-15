@@ -66,6 +66,8 @@ The village is built; nobody has used the catalog yet. Before more polish, put t
 - [x] Feedback from the app: Profile > Send feedback, and "Something wrong with this book?" on every book page, into the insert-only `reader_feedback` table (capped at 100 notes an hour); shares the note instead when there's no server
 - [x] Decision rules approved (14 Dec 2026)
 - [ ] Readers found and given tester codes; someone to run the sessions (owner)
+- [x] Launch set picked: 163 books, ISBNs checked on Open Library (`admin/launch-set.tsv`, 14 Dec)
+- [ ] Launch set imported (owner runs `admin/import-launch-set.ps1`)
 - [ ] Launch set reviewed (at least the Romance and Romantasy cottages)
 - [ ] TestFlight build reading from Supabase: village, search (including moods and tropes), book pages
 - [ ] 5–10 readers use it for a week; ask how they actually choose a book (genre, mood, trope, "like X")

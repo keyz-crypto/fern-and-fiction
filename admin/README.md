@@ -17,6 +17,18 @@ How to score spice and which warnings to tick: [REVIEWING.md](../REVIEWING.md). 
 3. **Warning terms** are already in the database: the 28 from REVIEWING.md, seeded by a migration. Change them only
    with a new migration, so the app's list stays the same.
 
+## The launch set
+
+`launch-set.tsv` lists the 163 books to review before launch: Romance 47, Romantasy 41, and 12-14 in each other
+cottage. 31 of them also stand in a second cottage (`also_in`). Each ISBN-13 was checked on Open Library on
+14 Dec 2026: it is an English edition and points to the right work. Large-print and self-published reprints were
+avoided where a standard edition exists. Change the list by editing the file; keep one book per line.
+
+To import it (owner, once): from the repo folder, in PowerShell,
+`powershell -ExecutionPolicy Bypass -File .\admin\import-launch-set.ps1`. It asks for the service_role key,
+imports every book, adds the second cottages, and marks the books as the launch set so they come first on the
+review page. Running it again is safe.
+
 ## Reviewing
 
 1. Open `review.html`, enter the project URL and **publishable** key (Project Settings › API). Never the secret

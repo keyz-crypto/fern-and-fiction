@@ -106,7 +106,7 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
 - 13 Dec: read/borrow/buy links (WorldCat, Open Library, Bookshop.org; Safari sheet), pull to refresh, a new app
   icon (`design/icon.py`), and reviewers: `public.reviewers`, `review_list()`, `review_book()` (security definer,
   records who and when) and the review page `admin/review.html` (see `admin/README.md`).
-- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list, Browse filters and sorting.
+- Next in Phase 3: hosted Supabase project (owner creates it), the launch-set ISBN list (picked 14 Dec), Browse filters and sorting.
 - 37 tests, all passing on the last run.
 
 ## Waiting on the owner
@@ -115,7 +115,8 @@ gh run download $ID -n screenshots -D .impeccable/review/shots
    so builds reach TestFlight. The owner adds these; never ask for or handle the key values.
 2. Supabase: project created, linked and migrated; `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` repo variables set
    (14 Dec); both import functions deployed (redeploy with `functions deploy <name> --remote=<ref>`, owner approves).
-   Left: the first import, which needs the launch-set ISBNs. The secret/service-role key never goes in GitHub, chat or the repo.
+   Left: the first import: the launch set is picked (`admin/launch-set.tsv`, 163 books); the owner runs
+   `admin/import-launch-set.ps1` with the service_role key. The secret/service-role key never goes in GitHub, chat or the repo.
 3. Say who reviews spice and warnings (DECISIONS.md, Phase 3 row): the launch set can't ship without it.
    Then set up the review page (admin/README.md): email-code template, add each reviewer (the warning terms are seeded).
 4. Confirm the business model and the remaining Proposed rows in DECISIONS.md before those phases.

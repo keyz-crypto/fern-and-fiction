@@ -1,0 +1,65 @@
+# Imports the launch set (admin/launch-set.tsv) into the hosted catalog and marks those books as the launch set.
+#
+# Run it yourself, from the repo folder, in PowerShell:
+#   powershell -ExecutionPolicy Bypass -File .\admin\import-launch-set.ps1
+# (-ExecutionPolicy Bypass applies to this one run only; Windows blocks unsigned scripts by default.)
+# It asks for the service_role key (Supabase dashboard > Project Settings > API Keys > Legacy API keys >
+# service_role, the long "eyJ..." key). The key is only held in memory for this run: never save it in a file.
+#
+# Safe to run again: the importer merges books it already holds and never overwrites curated fields.
+
+param(
+  [string]$ProjectUrl = "https://pbrikgyfpmmxjfevjczb.supabase.co",
+  [string]$List = (Join-Path $PSScriptRoot "launch-set.tsv")
+)
+
+$ErrorActionPreference = "Stop"
+
+$secure = Read-Host "Paste the service_role key (input is hidden)" -AsSecureString
+$key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+if (-not $key) { throw "No key given." }
+$headers = @{ Authorization = "Bearer $key"; apikey = $key; "Content-Type" = "application/json" }
+
+$rows = Import-Csv -Path $List -Delimiter "`t" -Encoding UTF8
+Write-Host "$($rows.Count) books in $List"
+
+# Home cottages first, then the extra cottages (the importer refuses the same ISBN twice in one call).
+$requests = @($rows | ForEach-Object { @{ isbn13 = $_.isbn13; genre = $_.cottage } })
+$requests += @($rows | Where-Object { $_.also_in } | ForEach-Object { @{ isbn13 = $_.isbn13; genre = $_.also_in } })
+
+$slugs = @{}
+$problems = @()
+for ($i = 0; $i -lt $requests.Count; $i += 25) {
+  $batch = $requests[$i..([Math]::Min($i + 24, $requests.Count - 1))]
+  $body = @{ books = $batch } | ConvertTo-Json -Depth 4 -Compress
+  Write-Host ("Importing {0}-{1} of {2}..." -f ($i + 1), ($i + $batch.Count), $requests.Count)
+  try {
+    $res = Invoke-RestMethod -Method Post -Uri "$ProjectUrl/functions/v1/import-open-library" -Headers $headers `
+      -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 160
+  } catch {
+    Write-Host "  The import call failed: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  403 means the key is not the service_role key. Nothing after this batch was sent." -ForegroundColor Red
+    exit 1
+  }
+  foreach ($r in $res.results) {
+    if ($r.status -eq "imported") { $slugs[$r.isbn13] = $r.slug }
+    else { $problems += "$($r.isbn13): $($r.status) $($r.error)" }
+  }
+}
+
+# Mark every imported book as part of the launch set.
+$all = @($slugs.Values | Sort-Object -Unique)
+for ($i = 0; $i -lt $all.Count; $i += 50) {
+  $part = $all[$i..([Math]::Min($i + 49, $all.Count - 1))]
+  $filter = [Uri]::EscapeDataString("in.(" + (($part | ForEach-Object { '"' + $_ + '"' }) -join ",") + ")")
+  Invoke-RestMethod -Method Patch -Uri "$ProjectUrl/rest/v1/works?slug=$filter" -Headers ($headers + @{ Prefer = "return=minimal" }) `
+    -Body '{"launch_set":true}' | Out-Null
+}
+
+$key = $null
+Write-Host ""
+Write-Host "Imported $($slugs.Count) of $($rows.Count) books; $($all.Count) marked as the launch set." -ForegroundColor Green
+if ($problems.Count -gt 0) {
+  Write-Host "Not imported:" -ForegroundColor Yellow
+  $problems | ForEach-Object { Write-Host "  $_" }
+}
