@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # temporary: Apple-silicon runners were short of capacity on 2026-12-15; switch back after one run
     # Most runs take 35 to 45 minutes; a slow runner can take longer to boot the small-iPhone simulator.
     timeout-minutes: 60
     env:
