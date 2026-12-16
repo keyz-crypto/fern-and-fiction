@@ -30,9 +30,14 @@ struct VillageView: View {
             HStack {
                 Button(action: openQuiz) {
                     HStack(spacing: 8) {
-                        Image(systemName: "signpost.right").font(.reading(.body, weight: 700))
+                        // At accessibility sizes the words alone fill the sign, so it stays one line.
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "signpost.right").font(.reading(.body, weight: 700))
+                        }
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Help me choose").font(.poster(22, relativeTo: .headline))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                             // At accessibility sizes the sign keeps only its name, so it doesn't cover the
                             // village; VoiceOver reads the same line as its hint.
                             if !typeSize.isAccessibilitySize {
@@ -291,14 +296,23 @@ struct TrailMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drawn: CGFloat = 0
     @State private var boardHeight = TrailLayout.standardBoardHeight
+    /// The poster header's measured height, so the valley art can start below it at any text size.
+    @State private var headerHeight: CGFloat = 0
     private static let trailStroke = StrokeStyle(lineWidth: 4, lineCap: .round, dash: [10, 9])
 
     var body: some View {
         let valley = Valley.of(.current, atDusk: scheme == .dark)
         GeometryReader { geo in
             let layout = TrailLayout(width: geo.size.width, boardHeight: boardHeight)
+            // The header starts below the navigation bar and the "Help me choose" sign (both in the safe area).
+            // When it reaches past the top of the valley art, a band of plain sky is added above the art, so
+            // the title and intro never sit on the sun, the ridges or under the sign.
+            let headerTop = geo.safeAreaInsets.top + 12
+            let extraSky = max(0, headerTop + headerHeight + 20 - ValleyBackdrop.artTop)
             ScrollViewReader { proxy in
                 ScrollView {
+                    VStack(spacing: 0) {
+                    valley.sky.frame(height: extraSky)
                     ZStack(alignment: .topLeading) {
                         ValleyBackdrop(layout: layout, valley: valley)
 
@@ -308,10 +322,6 @@ struct TrailMapView: View {
                         }
                         .foregroundStyle(valley.trail)
                         .accessibilityHidden(true)
-
-                        PosterHeader(valley: valley)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 28)
 
                         ForEach(Array(Genre.allCases.enumerated()), id: \.element) { i, genre in
                             CottageMarker(genre: genre, count: catalog.books(in: genre).count, valley: valley,
@@ -328,9 +338,17 @@ struct TrailMapView: View {
                             .position(x: layout.trailEnd.x, y: layout.trailEnd.y + 26)
                     }
                     .frame(width: geo.size.width, height: layout.height)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        PosterHeader(valley: valley)
+                            .background(GeometryReader { Color.clear.preference(key: HeaderHeightKey.self, value: $0.size.height) })
+                            .padding(.horizontal, 20)
+                            .padding(.top, headerTop)
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .onPreferenceChange(BoardHeightKey.self) { if $0 > 0 { boardHeight = $0 } }
+                .onPreferenceChange(HeaderHeightKey.self) { if $0 > 0 { headerHeight = $0 } }
                 .background(valley.meadow)
                 .ignoresSafeArea(edges: .top)
                 .onAppear {
@@ -356,6 +374,8 @@ struct ValleyBackdrop: View {
     let valley: Valley
 
     static let skyHeight: CGFloat = 460
+    /// The highest point of the art: the top of the dusk sun (sunY 262 − radius 46), a few points above the ridges.
+    static let artTop: CGFloat = 212
     static let sunX: CGFloat = 0.82
     static let sunRadius: CGFloat = 46
     /// Ridge outlines as (fraction of width, y) points.
@@ -477,15 +497,18 @@ struct PosterHeader: View {
                 .font(.poster(60))
                 .foregroundStyle(valley.title)
                 .accessibilityAddTraits(.isHeader)
-            if !typeSize.isAccessibilitySize {
-                Text("Eight trails, one for every kind of reader. Pick a cottage to see its books.")
-                    .font(.reading(.subheadline, weight: 500))
-                    .foregroundStyle(valley.title.opacity(0.85))
-                    .frame(maxWidth: 250, alignment: .leading)
-            }
+            Text("Eight trails, one for every kind of reader. Pick a cottage to see its books.")
+                .font(.reading(.subheadline, weight: 500))
+                .foregroundStyle(valley.title.opacity(0.85))
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 250, alignment: .leading)
         }
-        .padding(.top, 96)
     }
+}
+
+/// The poster header's height on the map.
+struct HeaderHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// One genre cottage: a house with its signpost underneath. The whole marker is one button.
@@ -552,18 +575,53 @@ struct Signboard: View {
     static let fill = Theme.oat
     static let routing = Theme.charcoal
 
+    /// A name split into words, with "&" kept on the end of the word before it ("Mystery &", "Thriller").
+    static func nameLines(_ name: String) -> [String] {
+        var lines: [String] = []
+        for word in name.split(separator: " ").map(String.init) {
+            if word == "&", let last = lines.popLast() { lines.append(last + " &") } else { lines.append(word) }
+        }
+        return lines
+    }
+
+    private var bookCount: some View {
+        Text(count == 1 ? "1 book" : "\(count) books")
+            .font(.reading(.caption1, weight: 500))
+            .foregroundStyle(Theme.charcoal.opacity(0.75))
+    }
+
     var body: some View {
-        HStack(spacing: 8) {
-            BlazeView(blaze: genre.blaze, size: 26, plated: false)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(genre.name)
-                    .font(.poster(22, relativeTo: .headline))
+        Group {
+            if typeSize.isAccessibilitySize {
+                // The board is too narrow for large lettering beside the blaze, and wrapping broke names
+                // mid-word ("Roman-ce"). The blaze goes on top and each word gets its own line, shrinking
+                // to fit if it must, so a word is never split.
+                VStack(alignment: .leading, spacing: 4) {
+                    BlazeView(blaze: genre.blaze, size: 26, plated: false)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Self.nameLines(genre.name), id: \.self) { line in
+                            Text(line)
+                                .font(.poster(22, relativeTo: .headline))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                        }
+                    }
                     .foregroundStyle(Theme.charcoal)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.7)
-                Text(count == 1 ? "1 book" : "\(count) books")
-                    .font(.reading(.caption1, weight: 500))
-                    .foregroundStyle(Theme.charcoal.opacity(0.75))
+                    .accessibilityElement(children: .combine)
+                    bookCount
+                }
+            } else {
+                HStack(spacing: 8) {
+                    BlazeView(blaze: genre.blaze, size: 26, plated: false)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(genre.name)
+                            .font(.poster(22, relativeTo: .headline))
+                            .foregroundStyle(Theme.charcoal)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        bookCount
+                    }
+                }
             }
         }
         .padding(.horizontal, 12)

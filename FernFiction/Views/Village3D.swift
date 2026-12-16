@@ -80,9 +80,16 @@ struct Village3DView: View {
                 arrow(-1, symbol: "chevron.left")
                 Spacer()
                 Button(action: enter) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("Go in").font(.poster(24, relativeTo: .headline)).lineLimit(1).fixedSize()
-                        Text(countText).font(.reading(.subheadline)).lineLimit(1)
+                    // The count goes under "Go in" when large text leaves no room beside it.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("Go in").font(.poster(24, relativeTo: .headline)).lineLimit(1).fixedSize()
+                            Text(countText).font(.reading(.subheadline)).lineLimit(1).fixedSize()
+                        }
+                        VStack(spacing: 0) {
+                            Text("Go in").font(.poster(24, relativeTo: .headline)).lineLimit(1).fixedSize()
+                            Text(countText).font(.reading(.subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+                        }
                     }
                     .foregroundStyle(Theme.charcoal)
                     .padding(.horizontal, 18)
